@@ -1957,6 +1957,8 @@ const Parser={
  }
 };
 // Đáp án Đúng/Sai viết ở cuối ý: "... li độ. Đ", "... – Sai", "...\tS"
+// Cuộn khung câu hỏi để thấy phần nhận xét: ưu tiên ĐẦU nhận xét (dòng điểm), chỉ cuộn thêm tới đáy nếu còn chỗ.
+function revealFb(fb){requestAnimationFrame(()=>{const z=fb.parentElement;if(!z||z.scrollHeight<=z.clientHeight)return;const zr=z.getBoundingClientRect(),fr=fb.getBoundingClientRect();let ty=0;try{ty=new DOMMatrixReadOnly(getComputedStyle(fb).transform).m42||0}catch(e){}/* bỏ phần lệch do hiệu ứng trượt vào */const top=fr.top-ty-zr.top-8,d=top<0?top:Math.max(0,Math.min(fr.bottom-ty-zr.bottom+8,top));if(d)z.scrollTop+=d})}
 function tfTailAnswer(t){
  const tail=t.match(/(?:\s|^)(Đúng|Sai|Đ|Ð)\s*[.;]?\s*$/u)||t.match(/(?:[.:;\-–—→|\t]\s*)(S)\s*[.;]?\s*$/u);
  if(!tail)return{t,ans:null};
@@ -2705,7 +2707,7 @@ $('#gexit').onclick=async e=>{
  const b=e.currentTarget;
  if(b.dataset.arm){
   await saveGameProgress();
-  clearInterval(timer);clearTimeout(G.adv);BGM.stop();
+  clearInterval(timer);clearTimeout(G.adv);clearInterval(G.advTick);BGM.stop();
   G.busy=true;G.lock=true;G.finished=true;
   Tracker.endSession(G.sessionId, 'incomplete');
   b.dataset.arm='';b.textContent='✕ Thoát';
@@ -2775,7 +2777,7 @@ function judge(timeout){
   else if(j===G.sel){b.classList.add('bad');n.textContent='✗'}
   else b.classList.add('dim')});
  if(q.exp)html+=`<br><small>💡 ${physicsHtml(q.exp)}</small>`;
- fb.innerHTML=html;fb.hidden=false;requestAnimationFrame(()=>{const z=fb.parentElement;if(z&&z.scrollHeight>z.clientHeight)z.scrollTop+=fb.getBoundingClientRect().bottom-z.getBoundingClientRect().bottom+8});saveGameProgress();
+ fb.innerHTML=html;fb.hidden=false;revealFb(fb);saveGameProgress();
  if(q.exp){$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →'}
  clearTimeout(G.adv);G.adv=setTimeout(next,RM?900:q.exp?3200:1100);hud();
 }
@@ -2810,12 +2812,19 @@ function judgeTF(timeout,q,isRetry){
    b.querySelector('span:not(.n)').insertAdjacentHTML('beforeend',`<span class="tf-res">${good?`✅ ${picked} — chính xác, ý này <b>${x.ok?'ĐÚNG':'SAI'}</b>`:`❌ ${picked} — nhưng ý này <b>${x.ok?'ĐÚNG':'SAI'}</b>`}</span>`)}});
  $('#gconf').hidden=true;
  if(q.exp)html+=`<br><small>💡 ${physicsHtml(q.exp)}</small>`;
- fb.innerHTML=html;fb.hidden=false;requestAnimationFrame(()=>{const z=fb.parentElement;if(z&&z.scrollHeight>z.clientHeight)z.scrollTop+=fb.getBoundingClientRect().bottom-z.getBoundingClientRect().bottom+8});$('#gnext').hidden=false;$('#gnext').textContent='Tiếp →';saveGameProgress();
- clearTimeout(G.adv);G.adv=setTimeout(next,RM?1500:6000);hud();
+ fb.innerHTML=html;fb.hidden=false;revealFb(fb);saveGameProgress();
+ autoNext(RM?1500:6000);hud();
 }
 
+// Câu Đúng/Sai: tự sang câu sau khi hết giờ chờ (mặc định 6 s); nút "Bỏ qua" đếm ngược để sang ngay.
+function autoNext(ms){
+ clearTimeout(G.adv);clearInterval(G.advTick);
+ const b=$('#gnext'),end=Date.now()+ms;b.hidden=false;
+ const upd=()=>{b.textContent=`⏭ Bỏ qua (${Math.max(1,Math.ceil((end-Date.now())/1000))}s)`};
+ upd();G.advTick=setInterval(upd,250);G.adv=setTimeout(next,ms);
+}
 function next(){
- if(G.busy||!G.lock)return;G.busy=true;clearTimeout(G.adv);
+ if(G.busy||!G.lock)return;G.busy=true;clearTimeout(G.adv);clearInterval(G.advTick);
  $('#stage').classList.add('out');
  setTimeout(()=>{
   if(G.retryQueue.length>0){
