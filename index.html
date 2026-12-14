@@ -24,6 +24,8 @@ input[type=radio]:focus,input[type=radio]:focus-visible,input[type=checkbox]:foc
 textarea{resize:vertical;min-height:54px}
 .auth-card{max-width:420px;margin:5vh auto;text-align:center}
 .auth-card form .btn{width:100%;justify-content:center;text-align:center}
+.acc-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #ffffff1a}
+.acc-row>span{min-width:0;overflow-wrap:anywhere}
 .auth-card h3{margin:0 0 10px;font-size:1.05rem}
 .auth-card input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px}
 .auth-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut,#aaa);font-size:.85rem}
@@ -260,6 +262,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
    <input id="liUser" name="username" autocomplete="username" placeholder="Tên đăng nhập" maxlength="20" autocapitalize="none" spellcheck="false" required>
    <input id="liPass" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" maxlength="72" required>
    <button class="btn" type="submit">Đăng nhập</button>
+   <p class="mut" style="font-size:.85rem;margin:8px 0 0">Quên mật khẩu? Hãy liên hệ quản trị viên để được đặt lại.</p>
   </form>
   <form id="regForm" autocomplete="on" hidden>
    <h3>Đăng ký tài khoản</h3>
@@ -335,6 +338,10 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 
  <div class="stats-grid" id="adminStats"></div>
 
+ <div class="card"><div class="row"><h2 style="margin:0">👤 Tài khoản người chơi</h2><button class="btn sm sec" id="accRefresh" type="button">↻ Tải lại</button></div>
+  <p class="mut" style="margin:4px 0 8px">Học sinh quên mật khẩu: tìm tên đăng nhập, bấm <b>Đặt lại mật khẩu</b> rồi báo mật khẩu mới cho các em. Máy đang dùng tài khoản đó sẽ tự đăng xuất.</p>
+  <input id="accSearch" placeholder="Tìm theo tên đăng nhập hoặc email…" maxlength="40" autocomplete="off">
+  <div id="accRows" class="mut" style="margin-top:8px">Đang tải…</div></div>
  <div class="card"><div class="row"><div><h2 style="margin:0">📱 Thiết bị người chơi</h2><p class="mut" style="margin:4px 0">Tích chọn nhiều thiết bị để duyệt/khóa cùng lúc. Danh sách tự cập nhật mà không làm nhảy trang.</p></div><div class="row" style="justify-content:flex-end"><label class="mut">Giới hạn mỗi người chơi <input id="deviceMax" type="number" min="1" max="20" value="3" style="width:70px"></label><button class="btn sm" id="saveDeviceMax">Lưu</button><button class="btn sm sec" id="refreshDeviceList">↻ Làm mới</button></div></div><div class="class-code-box"><b>🛡️ Duyệt thiết bị</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="gateToggle" type="button" disabled>Đang tải…</button><span class="mut" id="gateState"></span></div></div><div class="class-code-box"><b>🔑 Mã lớp tự duyệt</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="classCode" maxlength="32" autocomplete="off" placeholder="VD: VL11A" style="width:170px;text-transform:uppercase"><button class="btn sm sec" id="genClassCode" type="button">🎲 Tạo mã</button><button class="btn sm" id="saveClassCode" type="button">Lưu mã</button><button class="btn sm sec" id="offClassCode" type="button">Tắt</button></div><p class="mut" id="classCodeState" style="margin:6px 0 0">Đang tải…</p><p class="mut" style="margin:2px 0 0;font-size:.85em">Gửi mã cho học sinh: khi xin duyệt, nhập đúng mã sẽ được vào chơi ngay (vẫn tính giới hạn số máy). Lộ mã thì đổi mã mới hoặc bấm Tắt.</p></div><div id="deviceTabs" role="tablist" aria-label="Lọc trạng thái thiết bị"></div><input id="deviceSearch" type="search" placeholder="🔎 Tìm theo tên trên web, tên thật hoặc mã thiết bị…" style="margin-bottom:10px"><div id="deviceMsg" class="msg info" hidden></div><div id="deviceRows" aria-live="polite"></div></div>
 
  <!-- Quản lý Bộ đề cộng đồng -->
@@ -1419,8 +1426,43 @@ function renderDeviceAdminList(){
  }).join('')}</table></div>`:`<p class="mut">${kw?`Không tìm thấy thiết bị nào khớp “${esc(deviceSearch)}” trong mục “${DEVICE_STATUS_NAMES[tab]}”.`:`Không có thiết bị nào trong mục “${DEVICE_STATUS_NAMES[tab]}”.`}</p>`;
  setHtmlKeepScroll($('#deviceRows'),html);
 }
+// --- Quản trị: tài khoản người chơi + đặt lại mật khẩu ---
+let accAdminLoaded=false,accRows=[],accSearchT=0,accSeq=0;
+async function loadAcctAdmin(){
+ accAdminLoaded=true;const seq=++accSeq;
+ try{
+  const d=await Supa.deviceAdmin('admin_accounts',{q:$('#accSearch').value});if(seq!==accSeq)return; // bỏ kết quả cũ về muộn
+  accRows=d.rows||[];
+  setHtmlKeepScroll($('#accRows'),accRows.length?accRows.map(r=>`<div class="acc-row"><span><b>${esc(r.username||r.display_name)}</b> ${r.username?'':`<span class="mut">(Google${r.email?' · '+esc(r.email):''})</span>`}<br><span class="mut" style="font-size:.85rem">${r.devices}/2 máy · ${r.online?'🟢 đang đăng nhập':'⚪ không đăng nhập'} · tạo ${new Date(r.created_at).toLocaleDateString('vi-VN')}</span></span>${r.username?`<button class="btn sm" data-reset="${esc(r.user_id)}" type="button">🔑 Đặt lại mật khẩu</button>`:''}</div>`).join(''):'<p class="mut">Không có tài khoản nào.</p>');
+ }catch(e){$('#accRows').textContent='Không tải được danh sách tài khoản: '+e.message}
+}
+function newTempPassword(){const a='abcdefghjkmnpqrstuvwxyz23456789';return [...crypto.getRandomValues(new Uint8Array(8))].map(x=>a[x%a.length]).join('')}
+$('#accSearch').addEventListener('input',()=>{clearTimeout(accSearchT);accSearchT=setTimeout(loadAcctAdmin,350)});
+$('#accRefresh').onclick=loadAcctAdmin;
+$('#accRows').addEventListener('click',e=>{
+ const b=e.target.closest('[data-reset]');if(!b)return;
+ const r=accRows.find(x=>x.user_id===b.dataset.reset);if(!r)return;
+ const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
+ box.innerHTML=`<h2 style="margin-top:0">🔑 Đặt lại mật khẩu</h2><p>Tài khoản: <b>${esc(r.username)}</b></p>
+  <label for="rpNew"><b>Mật khẩu mới</b> <span class="mut">(tự tạo sẵn, có thể sửa)</span></label><input id="rpNew" value="${newTempPassword()}" maxlength="72" autocomplete="off" spellcheck="false"><p id="rpErr" style="color:#ff8a8a;margin:6px 0 0" hidden></p>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" id="rpCancel" type="button">Huỷ</button><button class="btn" id="rpOk" type="button">Đặt lại</button></div>`;
+ $('#rpCancel').onclick=()=>ov.hidden=true;
+ $('#rpOk').onclick=async()=>{
+  const pw=$('#rpNew').value;const err=m=>{$('#rpErr').textContent=m;$('#rpErr').hidden=false};if(pw.trim().length<6)return err('Mật khẩu mới cần ít nhất 6 ký tự.');
+  const ok=$('#rpOk');ok.disabled=true;
+  try{
+   await Supa.deviceAdmin('admin_reset_password',{user_id:r.user_id,password:pw});
+   box.innerHTML=`<h2 style="margin-top:0">✅ Đã đặt lại mật khẩu</h2><p>Báo cho học sinh thông tin đăng nhập mới:</p><p style="font-size:1.1rem">Tên đăng nhập: <b>${esc(r.username)}</b><br>Mật khẩu: <b id="rpShow" style="font-family:ui-monospace,Consolas,monospace;letter-spacing:1px">${esc(pw)}</b></p>
+    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sec" id="rpCopy" type="button">📋 Chép</button><button class="btn" id="rpDone" type="button">Xong</button></div>`;
+   $('#rpCopy').onclick=()=>navigator.clipboard?.writeText(`Tên đăng nhập: ${r.username}\nMật khẩu: ${pw}`).then(()=>{$('#rpCopy').textContent='✓ Đã chép'}).catch(()=>{});
+   $('#rpDone').onclick=()=>ov.hidden=true;
+   loadAcctAdmin();
+  }catch(e2){ok.disabled=false;err('Chưa đặt lại được: '+e2.message)}
+ };
+});
 // force=true: luôn vẽ lại. Tự làm mới định kỳ thì chỉ vẽ khi dữ liệu máy chủ thay đổi.
 async function loadDeviceAdmin(force=false){
+ if(!accAdminLoaded||force)loadAcctAdmin();
  const list=$('#deviceRows');
  if(!list._html)setHtmlKeepScroll(list,'<p class="mut">Đang tải trạng thái thiết bị từ máy chủ…</p>');
  try{
