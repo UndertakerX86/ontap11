@@ -26,6 +26,10 @@ textarea{resize:vertical;min-height:54px}
 .auth-card form .btn{width:100%;justify-content:center;text-align:center}
 .acc-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid #ffffff1a}
 .acc-row>span{min-width:0;overflow-wrap:anywhere}
+.pw-wrap{position:relative;margin:0 0 10px}
+.auth-card .pw-wrap input{margin:0;padding-right:46px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:inherit;font-size:1.15rem;line-height:1;padding:6px;cursor:pointer;opacity:.75}
+.pw-eye:hover{opacity:1}
 .auth-card h3{margin:0 0 10px;font-size:1.05rem}
 .auth-card input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px}
 .auth-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut,#aaa);font-size:.85rem}
@@ -1268,7 +1272,7 @@ function acctClear(msg){
  const t=Acct.s?.access_token;Acct.save(null);
  if(t)fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:'POST',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${t}`}}).catch(()=>{});
  try{google.accounts.id.disableAutoSelect()}catch(e){}
- ['#liPass','#rgPass','#rgPass2'].forEach(k=>$(k).value='');acctToggle(false);
+ ['#liPass','#rgPass','#rgPass2'].forEach(k=>{$(k).value='';$(k).type='password'});$$('.pw-eye').forEach(b=>b.textContent='👁');acctToggle(false);
  renderAcct();initGoogle(false);if($('#game').hidden)acctGate();if(msg)uiAlert('Đã đăng xuất',msg);
 }
 // Màn đăng nhập trước khi vào trang chơi; "Chơi thử" chỉ nhớ trong phiên trình duyệt này
@@ -1327,6 +1331,9 @@ function acctBoot(){
  if(Acct.s&&!Acct.s.sid)Acct.save(null); // đăng nhập dở (chưa gắn máy) thì bỏ
  renderAcct();acctGate();
  $('#gOr').hidden=!GOOGLE_CLIENT_ID;
+ $$('#login input[type=password]').forEach(inp=>{const w=document.createElement('div');w.className='pw-wrap';inp.before(w);w.append(inp);
+  const b=document.createElement('button');b.type='button';b.className='pw-eye';b.textContent='👁';b.title=b.ariaLabel='Hiện mật khẩu';w.append(b);
+  b.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.title=b.ariaLabel=show?'Ẩn mật khẩu':'Hiện mật khẩu';inp.focus()}});
  const toggle=acctToggle=reg=>{$('#loginForm').hidden=reg;$('#regForm').hidden=!reg;$('#authSwitch').innerHTML=reg?'Đã có tài khoản? <a href="#" id="toLogin">Đăng nhập</a>':'Chưa có tài khoản? <a href="#" id="toReg">Đăng ký ngay</a>';$(reg?'#toLogin':'#toReg').onclick=e=>{e.preventDefault();toggle(!reg)};$(reg?'#rgUser':'#liUser').focus()};
  $('#toReg').onclick=e=>{e.preventDefault();toggle(true)};
  const busy=(f,on)=>{const b=f.querySelector('button');b.disabled=on};
