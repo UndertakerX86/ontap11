@@ -22,6 +22,7 @@ input[type=radio],input[type=checkbox]{accent-color:var(--pri)}
 input[type=radio]:focus,input[type=radio]:focus-visible,input[type=checkbox]:focus,input[type=checkbox]:focus-visible{outline:none}
 .qo:has(input[type=radio]:checked) input:not([type=radio]){border-color:var(--ok)}
 textarea{resize:vertical;min-height:54px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
 .btn{border:0;border-radius:14px;padding:11px 17px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2));cursor:pointer;margin:4px 6px 4px 0;display:inline-flex;align-items:center;gap:6px}
 .btn.sec{background:var(--inp);color:var(--tx);border:2px solid var(--bd)}
 .btn.sm{padding:6px 12px;font-size:.88rem;border-radius:11px}
@@ -272,7 +273,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 <section id="home" class="scr">
  <button class="donate-big" data-donate>💖 ỦNG HỘ TÁC GIẢ 💖<small>Một ly trà sữa giúp web chạy mãi — bấm để xem mã QR</small></button>
  <div class="card" id="goldCard"><h2 style="margin-top:0;text-align:center">🏅 Bảng vàng ủng hộ</h2><div class="gold-list" id="goldList"><span class="mut" style="background:none;color:var(--mut);font-weight:600">Chưa có ai — hãy là người đầu tiên! 💛</span></div></div>
- <div class="card"><h2>Bạn tên là gì?</h2><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" id="deviceApplyRow" style="margin-top:10px" hidden><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
+ <div class="card"><h2>Bạn tên là gì?</h2><div id="acctBox" hidden style="margin-bottom:10px"></div><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" id="deviceApplyRow" style="margin-top:10px" hidden><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
 
  <!-- Mục 1: Bộ đề cộng đồng (mọi người xem; quản trị viên đăng nhập để chỉnh sửa) -->
  <div class="card pub-card">
@@ -1246,6 +1247,83 @@ $('#bApplyDevice').onclick=()=>{
 };
 /* ===== Quản lý thiết bị người chơi ===== */
 // Mô tả ngắn loại máy, vd "Chrome · Android" — giúp admin nhận ra thiết bị thay vì mã dài
+// ===== Tài khoản người chơi (đăng nhập Google qua Supabase). Không bắt buộc: khách vẫn chơi được. =====
+// Chống chia sẻ do máy chủ quyết định: 1 phiên cùng lúc (đăng nhập máy khác -> máy này bị đăng xuất), tối đa 2 máy.
+const GOOGLE_CLIENT_ID=''; // dán Client ID (loại Web) từ Google Cloud vào đây; để trống = ẩn phần đăng nhập
+const Acct={
+ KEY:'qz.user.session',s:Store.get('qz.user.session',null),
+ save(s){this.s=s;Store.set(this.KEY,s)},
+ async token(){
+  const s=this.s;if(!s)return null;
+  if(s.expires_at>Date.now()/1000+60)return s.access_token;
+  try{const n=await Supa.auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token});this.save({...s,...n});return n.access_token}
+  catch(e){if(!(e instanceof TypeError))acctClear('Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.');return null} // TypeError = mất mạng: giữ phiên
+ },
+ async call(action,extra={}){
+  const t=await this.token();if(!t)throw new Error('Bạn chưa đăng nhập.');
+  const res=await fetch(`${SUPABASE_URL}/functions/v1/device-gate`,{method:'POST',cache:'no-store',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${t}`,'Content-Type':'application/json'},body:JSON.stringify({action,browser_id:browserCredentials().id,...extra})});
+  const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||`Lỗi tài khoản (${res.status})`);return d;
+ }
+};
+let gNonce='';
+function acctClear(msg){
+ const t=Acct.s?.access_token;Acct.save(null);
+ if(t)fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:'POST',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${t}`}}).catch(()=>{});
+ try{google.accounts.id.disableAutoSelect()}catch(e){}
+ renderAcct();initGoogle(false);if(msg)uiAlert('Đã đăng xuất',msg);
+}
+function renderAcct(){
+ const box=$('#acctBox'),name=$('#name'),on=!!Acct.s?.sid;
+ box.hidden=!on&&!(GOOGLE_CLIENT_ID&&window.google);
+ name.readOnly=on;
+ if(on){
+  name.value=Acct.s.display_name;Store.set('qz.name',Acct.s.display_name);
+  box.innerHTML=`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span>👤 Đã đăng nhập: <b>${esc(Acct.s.display_name)}</b> <span class="mut">${esc(Acct.s.user?.email||'')}</span></span><button class="btn ghost" id="acctOut" type="button">Đăng xuất</button></div>`;
+  $('#acctOut').onclick=()=>uiConfirm('Đăng xuất?','Bạn vẫn chơi được với tư cách khách.',async()=>{try{await Acct.call('acct_logout',{session_id:Acct.s.sid})}catch(e){}acctClear()});
+ }else if(!box.hidden){
+  box.innerHTML=`<div id="gBtn"></div><div class="mut" style="margin-top:6px;font-size:.9rem">Đăng nhập để giữ tên cố định trên bảng xếp hạng. Mỗi tài khoản chỉ dùng được trên một máy cùng lúc (tối đa 2 máy).</div>`;
+  google.accounts.id.renderButton($('#gBtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',locale:'vi'});
+ }
+}
+async function initGoogle(prompt){
+ if(!GOOGLE_CLIENT_ID||!window.google)return;
+ gNonce=crypto.randomUUID(); // Google nhận bản băm, Supabase nhận bản gốc để đối chiếu
+ const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(gNonce)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onGoogleCredential,nonce:h,auto_select:true,use_fedcm_for_prompt:true,cancel_on_tap_outside:true});
+ renderAcct();
+ if(prompt&&!Acct.s?.sid)google.accounts.id.prompt(); // One Tap: gợi ý đăng nhập nhanh bằng tài khoản Google đã dùng
+}
+async function onGoogleCredential(r){
+ try{const s=await Supa.auth('token?grant_type=id_token',{provider:'google',id_token:r.credential,nonce:gNonce});Acct.save(s);await acctBind()}
+ catch(e){Acct.save(null);renderAcct();uiAlert('Đăng nhập chưa được',e.message);initGoogle(false)}
+}
+async function acctBind(){
+ const d=await Acct.call('acct_login',{device_info:deviceInfoText()});
+ if(d.error_code==='device_limit')return showDeviceLimit(d);
+ Acct.save({...Acct.s,sid:d.session_id,display_name:d.display_name,plan:d.plan});renderAcct();beep([523,659,784]);
+}
+function showDeviceLimit(d){
+ const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
+ box.innerHTML=`<h2 style="margin-top:0">📵 Tài khoản đã dùng đủ ${d.max} máy</h2><p>Muốn đăng nhập trên máy này, hãy gỡ một máy cũ. Mỗi 30 ngày chỉ gỡ được <b>2 lần</b> — còn <b>${Math.max(0,d.removals_left)}</b> lần.</p>
+ ${d.devices.map(x=>`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:6px 0"><span>💻 ${esc(x.device_info||'Máy không rõ tên')}<br><span class="mut" style="font-size:.85rem">Dùng lần cuối: ${new Date(x.last_seen).toLocaleString('vi-VN')}</span></span><button class="btn" data-rm="${esc(x.browser_id)}" type="button" ${d.removals_left>0?'':'disabled'}>Gỡ máy này</button></div>`).join('')}
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="dlCancel" type="button">Thôi, chơi khách</button></div>`;
+ $('#dlCancel').onclick=()=>{ov.hidden=true;acctClear()};
+ $$('[data-rm]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await Acct.call('acct_remove_device',{remove_browser_id:b.dataset.rm});ov.hidden=true;await acctBind()}catch(e){acctClear();uiAlert('Chưa gỡ được',e.message)}});
+}
+// Trả về false (và đăng xuất) nếu tài khoản vừa được đăng nhập ở máy khác
+async function acctPing(){
+ if(!Acct.s?.sid)return true;
+ try{const d=await Acct.call('acct_ping',{session_id:Acct.s.sid});if(d.active)return true}catch(e){return !!Acct.s} // lỗi mạng: không đá người dùng
+ acctClear('Tài khoản của bạn vừa được đăng nhập trên máy khác nên máy này đã tự đăng xuất. Mỗi tài khoản chỉ dùng được trên một máy cùng lúc.');
+ return false;
+}
+function acctBoot(){
+ if(Acct.s&&!Acct.s.sid)Acct.save(null); // đăng nhập dở (chưa gắn máy) thì bỏ
+ renderAcct();
+ if(GOOGLE_CLIENT_ID){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>initGoogle(true);document.head.appendChild(sc)}
+ setInterval(()=>{if(!document.hidden)acctPing()},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)acctPing()});
+}
 function deviceInfoText(){
  const ua=navigator.userAgent||'';
  const br=/Edg\//.test(ua)?'Edge':/coc_coc|CocCoc/i.test(ua)?'Cốc Cốc':/OPR\/|Opera/.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/SamsungBrowser/.test(ua)?'Samsung Internet':/Zalo/i.test(ua)?'Zalo':/FBAN|FBAV/.test(ua)?'Facebook':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'Trình duyệt khác';
@@ -2477,6 +2555,7 @@ $('#bNext').onclick=()=>{deck.qs=deck.qs.filter(q=>q.q.trim()||(q.opts||[]).some
 $('#bLb').onclick=()=>{LB.render();LB.load();show('lb')};
 $('#saved').addEventListener('click',async e=>{const d=e.target.dataset;if(d.load!==undefined){deck=JSON.parse(JSON.stringify(Decks.all()[+d.load]));uploadTarget='personal';openReview()}if(d.del!==undefined){await Decks.del(+d.del);renderSaved()}});
 $('#name').value=Store.get('qz.name','');
+acctBoot();
 
 $('#file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;const err=$('#err');err.hidden=true;$('#prog').hidden=false;$('#pbar').style.width='5%';$('#ptxt').textContent='Đang đọc “'+f.name+'”…';
@@ -2551,7 +2630,7 @@ function clearGameProgress(){
  return resumeWrite;
 }
 async function loadResumeCard(){renderResumeCard(await BigStore.get(GAME_RESUME_KEY,null));}
-async function guardedStart(){const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);try{await Supa.requireDevice(n);start(true)}catch(e){if($('#deviceNotice').hidden)uiAlert('Chưa thể bắt đầu',e.message)}}
+async function guardedStart(){if(Acct.s?.sid&&!(await acctPing()))return;const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);try{await Supa.requireDevice(n);start(true)}catch(e){if($('#deviceNotice').hidden)uiAlert('Chưa thể bắt đầu',e.message)}}
 $('#bStart').onclick=()=>{
   const n=$('#name').value.trim();
   if(!n){
