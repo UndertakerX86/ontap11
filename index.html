@@ -224,17 +224,6 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
 .rdq{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--inp)}
 .readcard textarea{min-height:110px}
 #modalBox{max-height:86vh;overflow:auto}
-#deviceTabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px}
-#deviceTabs .device-tab{border:1px solid var(--bd);border-radius:12px;padding:8px 12px;background:var(--inp);color:var(--tx);font:inherit;font-weight:700;cursor:pointer}
-#deviceTabs .device-tab[aria-selected="true"]{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 16%,var(--card));box-shadow:0 0 0 2px color-mix(in srgb,var(--pri) 20%,transparent)}
-.device-count{display:inline-block;min-width:24px;margin-left:5px;padding:0 6px;border-radius:99px;background:var(--bd);text-align:center;font-size:.82em}
-.device-status{display:inline-block;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--pri) 13%,var(--card));font-weight:700;white-space:nowrap}
-.device-status.allowed{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
-.device-status.blocked{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
-.device-status.revoked{color:var(--mut)}
-#deviceList code{overflow-wrap:anywhere;word-break:break-word}
-.device-bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border:1px solid var(--pri);border-radius:12px;background:color-mix(in srgb,var(--pri) 8%,var(--card))}
-.class-code-box{margin:12px 0 4px;padding:10px 12px;border:1px dashed var(--bd);border-radius:12px}
 .qo select{margin-left:8px;font:inherit;padding:6px 8px;border-radius:8px}
 .qo .odel{flex:none;width:auto;padding:4px 10px;margin-left:4px}
 @media(max-width:640px){
@@ -284,7 +273,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
  </div>
 </section>
 <section id="home" class="scr">
- <div class="card"><h2>Bạn tên là gì?</h2><div id="acctBox" hidden style="margin-bottom:10px"></div><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."><div class="row" id="deviceApplyRow" style="margin-top:10px" hidden><button class="btn sec" id="bApplyDevice">📩 Xin duyệt thiết bị</button><span class="mut" id="deviceApplyHint">Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.</span></div></div>
+ <div class="card"><h2>Bạn tên là gì?</h2><div id="acctBox" hidden style="margin-bottom:10px"></div><input id="name" maxlength="20" placeholder="Nhập tên hoặc biệt danh của bạn để vào chơi..."></div>
 
  <!-- Mục 1: Bộ đề cộng đồng (mọi người xem; quản trị viên đăng nhập để chỉnh sửa) -->
  <div class="card pub-card">
@@ -320,7 +309,6 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
   </div>
  </div>
 
- <div id="deviceNotice" class="msg" hidden></div>
  <button class="btn sec" id="bLb">🏆 Bảng xếp hạng</button>
  <button class="btn sec" id="bAdminHome">📊 Quản lý &amp; Theo dõi</button>
 </section>
@@ -348,7 +336,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
   <p class="mut" style="margin:4px 0 8px">Học sinh quên mật khẩu: tìm tên đăng nhập, bấm <b>Đặt lại mật khẩu</b> rồi báo mật khẩu mới cho các em. Máy đang dùng tài khoản đó sẽ tự đăng xuất.</p>
   <input id="accSearch" placeholder="Tìm theo tên đăng nhập hoặc email…" maxlength="40" autocomplete="off">
   <div id="accRows" class="mut" style="margin-top:8px">Đang tải…</div></div>
- <div class="card"><div class="row"><div><h2 style="margin:0">📱 Thiết bị người chơi</h2><p class="mut" style="margin:4px 0">Tích chọn nhiều thiết bị để duyệt/khóa cùng lúc. Danh sách tự cập nhật mà không làm nhảy trang.</p></div><div class="row" style="justify-content:flex-end"><label class="mut">Giới hạn mỗi người chơi <input id="deviceMax" type="number" min="1" max="20" value="3" style="width:70px"></label><button class="btn sm" id="saveDeviceMax">Lưu</button><button class="btn sm sec" id="refreshDeviceList">↻ Làm mới</button></div></div><div class="class-code-box"><b>🛡️ Duyệt thiết bị</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" id="gateToggle" type="button" disabled>Đang tải…</button><span class="mut" id="gateState"></span></div></div><div class="class-code-box"><b>🔑 Mã lớp tự duyệt</b><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin-top:6px"><input id="classCode" maxlength="32" autocomplete="off" placeholder="VD: VL11A" style="width:170px;text-transform:uppercase"><button class="btn sm sec" id="genClassCode" type="button">🎲 Tạo mã</button><button class="btn sm" id="saveClassCode" type="button">Lưu mã</button><button class="btn sm sec" id="offClassCode" type="button">Tắt</button></div><p class="mut" id="classCodeState" style="margin:6px 0 0">Đang tải…</p><p class="mut" style="margin:2px 0 0;font-size:.85em">Gửi mã cho học sinh: khi xin duyệt, nhập đúng mã sẽ được vào chơi ngay (vẫn tính giới hạn số máy). Lộ mã thì đổi mã mới hoặc bấm Tắt.</p></div><div id="deviceTabs" role="tablist" aria-label="Lọc trạng thái thiết bị"></div><input id="deviceSearch" type="search" placeholder="🔎 Tìm theo tên trên web, tên thật hoặc mã thiết bị…" style="margin-bottom:10px"><div id="deviceMsg" class="msg info" hidden></div><div id="deviceRows" aria-live="polite"></div></div>
+
 
  <!-- Quản lý Bộ đề cộng đồng -->
  <div class="card">
@@ -536,8 +524,7 @@ const Supa = {
     if(!res.ok)throw new Error(data?.message||data?.hint||data?.details||`Supabase Database HTTP ${res.status}`);
     return data;
   },
-  async deviceCall(action,extra={}){const c=browserCredentials();if(action==='apply'||action==='register')extra={device_info:deviceInfoText(),...extra};const res=await fetch(`${SUPABASE_URL}/functions/v1/device-gate`,{method:'POST',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({action,browser_id:c.id,secret:c.secret,...extra})});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||`Không kiểm tra được thiết bị (${res.status})`);return d;},
-  async requireDevice(playerName){const d=await this.deviceCall('register',{player_name:playerName});if(d.status!=='allowed'){const n=$('#deviceNotice');n.hidden=false;n.className='msg '+(d.status==='blocked'?'':'info');n.textContent=d.status==='blocked'?'Thiết bị này đã bị khóa. Hãy liên hệ quản trị viên.':'Thiết bị đang chờ quản trị viên duyệt. Bạn chưa thể bắt đầu chơi trên thiết bị này.';throw new Error(n.textContent)}$('#deviceNotice').hidden=true;return d;},
+  async deviceCall(action,extra={}){const c=browserCredentials();const res=await fetch(`${SUPABASE_URL}/functions/v1/device-gate`,{method:'POST',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({action,browser_id:c.id,secret:c.secret,...extra})});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||`Không kiểm tra được thiết bị (${res.status})`);return d;},
   async deviceAdmin(action,extra={}){const s=await this.getSession();if(!s)throw new Error('Đăng nhập quản trị đã hết hạn.');const res=await fetch(`${SUPABASE_URL}/functions/v1/device-gate`,{method:'POST',cache:'no-store',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${s.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||`Lỗi quản lý thiết bị (${res.status})`);return d;},
   async getDecks(){
     const rows=await this.api('quiz_decks?select=id,name,questions,updated_at&order=updated_at.desc');
@@ -552,16 +539,12 @@ const Supa = {
   async deleteDeck(id){
     await this.api(`quiz_decks?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',admin:true,prefer:'return=minimal'});
   },
-  async saveLive(session){
-    await this.deviceCall('event',{target:'live',record:session});
-  },
-  async deleteLive(id){
-    await this.deviceCall('event',{target:'delete_live',record:{id,name:(typeof G!=='undefined'&&G&&G.name)||$('#name').value.trim()}});
-  },
-  async saveHistory(record){
-    await this.deviceCall('event',{target:'history',record});
-  },
-  async lbAdd(row){await this.deviceCall('event',{target:'leaderboard',record:row})},
+  // Ghi dữ liệu chơi bằng tài khoản: máy chủ chỉ nhận khi đây là phiên đăng nhập đang hoạt động
+  playEvent(target,record){return Acct.call('event',{session_id:Acct.s?.sid,target,record})},
+  async saveLive(session){await this.playEvent('live',session)},
+  async deleteLive(id){await this.playEvent('delete_live',{id})},
+  async saveHistory(record){await this.playEvent('history',record)},
+  async lbAdd(row){await this.playEvent('leaderboard',row)},
   async getTracking(){
     const [events,history]=await Promise.all([
       // Chỉ lấy sự kiện 24 giờ gần nhất (bảng có hàng nghìn dòng cũ; nạp hết mỗi 5 giây rất nặng)
@@ -1137,7 +1120,7 @@ const Tracker = {
         </tr>`;
       }).join('')}
     </table>` : '<p class="mut">Chưa có dữ liệu lịch sử phù hợp.</p>');
-    await loadDeviceAdmin();
+    if(!accAdminLoaded)loadAcctAdmin();
     return remoteOk;
   },
 
@@ -1205,53 +1188,8 @@ addEventListener('beforeunload', () => {
 });
 
 $('#bAdminTop').onclick = () => Tracker.openProtected();
-let deviceGateOn=true;
-function setDeviceApplyState(status,gate){
- const button=$('#bApplyDevice'),hint=$('#deviceApplyHint'),row=$('#deviceApplyRow');
- if(gate!==undefined)deviceGateOn=gate!==false;
- // Quản trị viên tắt duyệt thiết bị: ẩn hẳn phần xin duyệt (trừ máy đã bị khóa) để người chơi không hiểu lầm
- row.hidden=!deviceGateOn&&status!=='blocked';
- if(!deviceGateOn&&status==='blocked'){button.hidden=true;hint.textContent='Thiết bị này đã bị khóa. Hãy liên hệ quản trị viên.';return}
- if(status==='allowed'){button.hidden=true;hint.textContent='Thiết bị này đã được cấp quyền.';return}
- button.hidden=false;
- if(status==='pending'){button.textContent='✏️ Cập nhật đơn xin duyệt';hint.textContent='Đơn xin duyệt đang chờ quản trị viên xem xét.'}
- else if(status==='blocked'||status==='revoked'){button.textContent='📩 Xin hỗ trợ thiết bị';hint.textContent='Thiết bị đang bị khóa hoặc đã thu hồi; hãy liên hệ quản trị viên.'}
- else{button.textContent='📩 Xin duyệt thiết bị';hint.textContent='Dùng thiết bị mới? Gửi đơn tại đây, không cần bắt đầu ván chơi.'}
-}
-let lastDeviceStatus=null;
-async function refreshDeviceApplyState(){try{const d=await Supa.deviceCall('status');
- // Báo rõ cho người chơi khi vừa được duyệt (trước đó đang chờ / bị khóa)
- if(d.status==='allowed'&&lastDeviceStatus&&lastDeviceStatus!=='allowed'){$('#deviceNotice').hidden=true;beep([523,659,784]);uiAlert('🎉 Đã có thể vào chơi',d.gate===false?'Quản trị viên đã mở cho mọi thiết bị vào chơi. Bạn có thể bắt đầu ngay bây giờ!':'Quản trị viên đã duyệt thiết bị này. Bạn có thể bắt đầu chơi ngay bây giờ!')}
- if(d.status==='allowed')$('#deviceNotice').hidden=true;
- lastDeviceStatus=d.status;setDeviceApplyState(d.status,d.gate!==false)}catch(e){$('#deviceApplyRow').hidden=false}}
-// Còn chờ duyệt, hoặc đang tắt duyệt (để biết khi admin bật lại) thì kiểm tra lại mỗi 15 giây
-setInterval(()=>{if(!document.hidden&&!$('#home').hidden&&(!deviceGateOn||!$('#bApplyDevice').hidden||$('#deviceApplyRow').hidden))refreshDeviceApplyState()},15000);
-$('#bApplyDevice').onclick=()=>{
- const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
- box.innerHTML=`<h2 style="margin-top:0">📩 Xin duyệt thiết bị</h2><p class="mut">Biệt danh trên web chỉ dùng khi chơi và hiển thị trên bảng xếp hạng; đơn này xét duyệt bằng tên thật.</p><form id="deviceApplyForm"><label for="deviceRealName"><b>Họ tên thật</b></label><input id="deviceRealName" maxlength="80" autocomplete="name" required placeholder="Nhập họ và tên thật của bạn"><p class="mut">Tên thật chỉ gửi cho quản trị viên để xác minh, không hiển thị công khai.</p>
-  <label for="deviceNick"><b>Tên chơi (biệt danh)</b></label><input id="deviceNick" maxlength="20" placeholder="Tên hiện trên bảng xếp hạng" value="${esc($('#name').value.trim())}">
-  <label for="deviceClassCode" style="display:block;margin-top:10px"><b>Mã lớp</b> <span class="mut">(nếu có)</span></label><input id="deviceClassCode" maxlength="32" autocomplete="off" autocapitalize="characters" placeholder="Có mã lớp thì được duyệt ngay, không cần chờ">
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn sec" id="deviceApplyCancel">Hủy</button><button type="submit" class="btn" id="deviceApplySubmit">Gửi đơn</button></div></form>`;
- $('#deviceRealName').focus();
- $('#deviceApplyCancel').onclick=()=>{ov.hidden=true};
- $('#deviceApplyForm').onsubmit=async e=>{
-  e.preventDefault();const submit=$('#deviceApplySubmit'),realName=$('#deviceRealName').value.replace(/\s+/g,' ').trim();
-  const nick=$('#deviceNick').value.replace(/\s+/g,' ').trim(),classCode=$('#deviceClassCode').value.replace(/\s+/g,'');
-  if(realName.length<2){uiAlert('Tên chưa hợp lệ','Hãy nhập họ tên thật để gửi đơn.');return}
-  if(classCode&&!nick){uiAlert('Thiếu tên chơi','Dùng mã lớp thì cần nhập tên chơi (biệt danh) để vào chơi ngay.');$('#deviceNick').focus();return}
-  submit.disabled=true;submit.textContent='Đang gửi…';
-  try{
-   const d=await Supa.deviceCall('apply',{real_name:realName,player_name:nick||undefined,class_code:classCode||undefined});ov.hidden=true;lastDeviceStatus=d.status;setDeviceApplyState(d.status,d.gate!==false);
-   if(d.auto){if(nick){$('#name').value=nick;Store.set('qz.name',nick)}beep([523,659,784]);uiAlert('🎉 Đã được duyệt bằng mã lớp',`Thiết bị đã được cấp quyền với tên chơi “${nick}”. Bạn có thể bắt đầu chơi ngay!`)}
-   else if(d.status==='pending')uiAlert('Đã gửi đơn xin duyệt',d.note||'Thiết bị đang chờ quản trị viên xem xét. Bạn chưa cần bắt đầu ván chơi.');
-   else if(d.status==='allowed')uiAlert('Thiết bị đã được cấp quyền','Thiết bị này đã được duyệt trước đó; bạn có thể tải lại trang và vào chơi.');
-   else uiAlert('Thiết bị chưa được cấp quyền',d.status==='blocked'?'Thiết bị này đang bị khóa. Hãy nhắn quản trị viên để được hỗ trợ.':'Thiết bị này đã bị thu hồi quyền. Hãy nhắn quản trị viên để được hỗ trợ.');
-  }catch(err){submit.disabled=false;submit.textContent='Gửi đơn';uiAlert('Chưa gửi được đơn',err.message)}
- };
-};
-/* ===== Quản lý thiết bị người chơi ===== */
 // Mô tả ngắn loại máy, vd "Chrome · Android" — giúp admin nhận ra thiết bị thay vì mã dài
-// ===== Tài khoản người chơi (đăng nhập Google qua Supabase). Không bắt buộc: khách vẫn chơi được. =====
+// ===== Tài khoản người chơi (tên đăng nhập + mật khẩu, hoặc Google). Bắt buộc đăng nhập để chơi. =====
 // Chống chia sẻ do máy chủ quyết định: 1 phiên cùng lúc (đăng nhập máy khác -> máy này bị đăng xuất), tối đa 2 máy.
 const GOOGLE_CLIENT_ID='511479274385-7kdv5aeq7jqdi1u3utt3k11jpijjo3s0.apps.googleusercontent.com'; // dán Client ID (loại Web) từ Google Cloud vào đây; để trống = ẩn phần đăng nhập
 const Acct={
@@ -1361,30 +1299,6 @@ function deviceInfoText(){
  const os=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac OS X/.test(ua)?'Mac':/CrOS/.test(ua)?'Chromebook':/Linux/.test(ua)?'Linux':'';
  return os?`${br} · ${os}`:br;
 }
-let adminGateOn=true;
-function applyGateConfig(d){
- if(d.gate_enabled===undefined)return;
- adminGateOn=d.gate_enabled!==false;const b=$('#gateToggle');b.disabled=false;
- b.textContent=adminGateOn?'⏸️ Tắt duyệt thiết bị':'▶️ Bật duyệt thiết bị';b.className='btn sm'+(adminGateOn?' sec':'');
- $('#gateState').innerHTML=adminGateOn?'<b style="color:var(--ok)">Đang BẬT</b> — máy mới phải được duyệt (hoặc nhập mã lớp) mới chơi được.':'<b style="color:var(--warn)">Đang TẮT</b> — mọi thiết bị vào chơi ngay, người chơi không thấy phần xin duyệt. Máy đã khóa vẫn bị chặn.';
-}
-$('#gateToggle').onclick=()=>{const on=!adminGateOn;
- uiConfirm(on?'Bật duyệt thiết bị':'Tắt duyệt thiết bị',on?'Sau khi bật, thiết bị chưa được duyệt sẽ phải gửi đơn và chờ bạn duyệt (hoặc nhập mã lớp). Bật?':'Sau khi tắt, MỌI thiết bị đều vào chơi được ngay, không cần duyệt; phần xin duyệt sẽ ẩn với người chơi. Thiết bị đã khóa vẫn bị chặn. Tắt?',async()=>{
-  const b=$('#gateToggle');b.disabled=true;
-  try{const d=await Supa.deviceAdmin('admin_config',{gate_enabled:on});applyGateConfig(d);deviceMsg(on?'Đã bật duyệt thiết bị.':'Đã tắt duyệt thiết bị — mọi người chơi vào được ngay.')}
-  catch(e){b.disabled=false;uiAlert('Không lưu được',e.message)}})};
-function applyClassCodeConfig(d){
- const inp=$('#classCode');if(!inp||document.activeElement===inp)return;
- inp.value=d.class_code||'';
- $('#classCodeState').textContent=d.class_code?'Đang bật: người chơi nhập đúng mã sẽ được duyệt ngay.':'Đang tắt: mọi đơn đều chờ bạn duyệt.';
-}
-async function saveClassCode(value){
- try{const d=await Supa.deviceAdmin('admin_config',{class_code:value});applyClassCodeConfig(d);deviceMsg(d.class_code?`Đã đặt mã lớp “${d.class_code}”.`:'Đã tắt mã lớp.')}
- catch(e){uiAlert('Không lưu được mã lớp',e.message)}
-}
-$('#saveClassCode').onclick=()=>{const v=$('#classCode').value.replace(/\s+/g,'').toUpperCase();if(!v){uiAlert('Chưa nhập mã','Nhập mã lớp (ít nhất 4 ký tự) hoặc bấm Tắt.');return}if(v.length<4){uiAlert('Mã quá ngắn','Mã lớp cần ít nhất 4 ký tự để khó đoán.');return}$('#classCode').blur();saveClassCode(v)};
-$('#offClassCode').onclick=()=>uiConfirm('Tắt mã lớp','Sau khi tắt, người chơi mới phải chờ bạn duyệt từng người. Tắt mã lớp?',()=>{$('#classCode').blur();saveClassCode('')});
-$('#genClassCode').onclick=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';$('#classCode').value=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>a[x%a.length]).join('');$('#classCode').focus()};
 // Chỉ vẽ lại khi nội dung thật sự đổi, và giữ nguyên vị trí cuộn -> hết giật trang khi tự làm mới.
 function setHtmlKeepScroll(el,html){
  if(!el||el._html===html)return false;
@@ -1394,51 +1308,6 @@ function setHtmlKeepScroll(el,html){
  const target=b.bottom<=0?y+(el.getBoundingClientRect().height-b.height):y;
  if(Math.abs(window.scrollY-target)>1)window.scrollTo(0,target);
  return true;
-}
-let deviceAdminRows=[],deviceAdminJson='',deviceMaxPerPlayer=3,deviceTab=null,deviceSearch='';
-const deviceSelected=new Set();
-const DEVICE_TABS=[['pending','Chờ duyệt'],['allowed','Đã cấp quyền'],['blocked','Đã khóa'],['revoked','Đã thu hồi']];
-const DEVICE_STATUS_NAMES={pending:'Chờ duyệt',allowed:'Đã cấp quyền',blocked:'Đã khóa',revoked:'Đã thu hồi'};
-const devName=x=>x.player_name&&x.player_name!=='__pending__'?x.player_name:'';
-function devShortId(id){id=String(id||'');return id.length>10?'…'+id.slice(-6):id}
-function devInfoText(x){
- const ua=x.device_info||x.user_agent||'';
- if(!ua)return `<code title="${esc(x.browser_id)}">${esc(devShortId(x.browser_id))}</code>`;
- return `${esc(ua)}<br><code class="mut" title="${esc(x.browser_id)}">${esc(devShortId(x.browser_id))}</code>`;
-}
-function devActiveTab(){
- if(deviceTab)return deviceTab;
- try{deviceTab=localStorage.getItem('qz.deviceAdminTab')||'pending'}catch{deviceTab='pending'}
- return deviceTab;
-}
-function deviceMsg(text,isError=false){
- const el=$('#deviceMsg');if(!el)return;
- el.hidden=!text;el.className='msg'+(isError?'':' info');el.textContent=text||'';
- clearTimeout(deviceMsg.t);if(text&&!isError)deviceMsg.t=setTimeout(()=>{el.hidden=true},4000);
-}
-function updatePendingBadge(n){
- const b=$('#pendingBadge');if(!b)return;
- b.hidden=!n;b.textContent=`🔔 ${n} chờ duyệt`;
-}
-function renderDeviceAdminList(){
- const tab=devActiveTab(),kw=deviceSearch.trim().toLowerCase();
- const counts=Object.fromEntries(DEVICE_TABS.map(([key])=>[key,deviceAdminRows.filter(x=>x.status===key).length]));
- updatePendingBadge(counts.pending);
- setHtmlKeepScroll($('#deviceTabs'),DEVICE_TABS.map(([key,label])=>`<button type="button" class="device-tab" data-device-tab="${key}" aria-selected="${key===tab}">${label}<span class="device-count">${counts[key]}</span></button>`).join(''));
- // Số thiết bị đã cấp quyền của mỗi người chơi
- const perPlayer={};deviceAdminRows.forEach(x=>{const n=devName(x);if(n&&x.status==='allowed')perPlayer[n]=(perPlayer[n]||0)+1});
- const rows=deviceAdminRows.filter(x=>x.status===tab).filter(x=>!kw||[devName(x),x.real_name,x.browser_id,x.device_info].some(v=>String(v||'').toLowerCase().includes(kw)));
- // Bỏ chọn những mục không còn trong danh sách đang xem
- const visible=new Set(rows.map(x=>x.browser_id));[...deviceSelected].forEach(id=>{if(!visible.has(id))deviceSelected.delete(id)});
- const allChecked=rows.length&&rows.every(x=>deviceSelected.has(x.browser_id));
- const bulk=deviceSelected.size?`<div class="device-bulk"><b>Đã chọn ${deviceSelected.size}</b>${tab!=='allowed'?'<button class="btn sm" data-device-bulk="allowed">✅ Duyệt các mục đã chọn</button>':''}${tab!=='blocked'?'<button class="btn sm danger" data-device-bulk="blocked">Khóa</button>':''}${tab!=='revoked'?'<button class="btn sm sec" data-device-bulk="revoked">Thu hồi</button>':''}<button class="btn sm sec" data-device-bulk="clear">Bỏ chọn</button></div>`:'';
- const html=rows.length?`${bulk}<div style="overflow-x:auto"><table><tr><th><input type="checkbox" data-device-all ${allChecked?'checked':''} aria-label="Chọn tất cả" style="width:auto"></th><th>Tên trên web</th><th>Tên thật</th><th>Thiết bị</th><th>Số máy</th><th>Ngày gửi</th><th>Thao tác</th></tr>${rows.map(x=>{
-  const n=devName(x),used=n?(perPlayer[n]||0):0;
-  const approveLabel=x.status==='allowed'?'Đổi tên liên kết':x.status==='blocked'?'Mở khóa':x.status==='revoked'?'Cấp lại quyền':'Duyệt';
-  const over=n&&x.status!=='allowed'&&used>=deviceMaxPerPlayer;
-  return `<tr><td><input type="checkbox" data-device-check="${esc(x.browser_id)}" ${deviceSelected.has(x.browser_id)?'checked':''} aria-label="Chọn thiết bị của ${esc(n||x.real_name||'')}" style="width:auto"></td><td>${n?esc(n):'<span class="mut">Chưa có</span>'}</td><td>${esc(x.real_name||'—')}</td><td style="font-size:.85em">${devInfoText(x)}</td><td>${n?`<span class="${over?'device-status blocked':''}" title="${over?'Người này đã dùng hết số máy cho phép':''}">${used}/${deviceMaxPerPlayer}</span>`:'—'}</td><td>${esc(new Date(x.created_at).toLocaleString('vi-VN'))}</td><td style="white-space:nowrap"><button class="btn sm" data-device-action="allowed" data-device-id="${esc(x.browser_id)}">${approveLabel}</button>${x.status!=='blocked'?` <button class="btn sm danger" data-device-action="blocked" data-device-id="${esc(x.browser_id)}">Khóa</button>`:''}${x.status!=='revoked'?` <button class="btn sm sec" data-device-action="revoked" data-device-id="${esc(x.browser_id)}">Thu hồi</button>`:''}</td></tr>`;
- }).join('')}</table></div>`:`<p class="mut">${kw?`Không tìm thấy thiết bị nào khớp “${esc(deviceSearch)}” trong mục “${DEVICE_STATUS_NAMES[tab]}”.`:`Không có thiết bị nào trong mục “${DEVICE_STATUS_NAMES[tab]}”.`}</p>`;
- setHtmlKeepScroll($('#deviceRows'),html);
 }
 // --- Quản trị: tài khoản người chơi + đặt lại mật khẩu ---
 let accAdminLoaded=false,accRows=[],accSearchT=0,accSeq=0;
@@ -1475,90 +1344,6 @@ $('#accRows').addEventListener('click',e=>{
   }catch(e2){ok.disabled=false;err('Chưa đặt lại được: '+e2.message)}
  };
 });
-// force=true: luôn vẽ lại. Tự làm mới định kỳ thì chỉ vẽ khi dữ liệu máy chủ thay đổi.
-async function loadDeviceAdmin(force=false){
- if(!accAdminLoaded||force)loadAcctAdmin();
- const list=$('#deviceRows');
- if(!list._html)setHtmlKeepScroll(list,'<p class="mut">Đang tải trạng thái thiết bị từ máy chủ…</p>');
- try{
-  const d=await Supa.deviceAdmin('admin_list');
-  deviceMaxPerPlayer=d.max_devices||3;
-  if(document.activeElement!==$('#deviceMax'))$('#deviceMax').value=deviceMaxPerPlayer;
-  if(typeof applyClassCodeConfig==='function')applyClassCodeConfig(d);
-  if(typeof applyGateConfig==='function')applyGateConfig(d);
-  const json=JSON.stringify(d.devices||[]);
-  if(!force&&json===deviceAdminJson&&list._html&&!/Đang tải/.test(list._html))return;
-  deviceAdminJson=json;deviceAdminRows=d.devices||[];
-  renderDeviceAdminList();
- }catch(e){
-  if(!deviceAdminRows.length)setHtmlKeepScroll(list,`<div class="msg">Không đồng bộ được trạng thái thiết bị: ${esc(e.message)}. Hãy thử Làm mới.</div>`);
-  else deviceMsg('Không đồng bộ được với máy chủ: '+e.message,true);
- }
-}
-// Đổi trạng thái: cập nhật ngay trên màn hình, gửi lên máy chủ sau; lỗi thì tải lại để khớp máy chủ.
-async function setDevices(items,status){
- const before=JSON.stringify(deviceAdminRows);
- items.forEach(({id,name})=>{const r=deviceAdminRows.find(x=>x.browser_id===id);if(r){r.status=status;if(name)r.player_name=name}});
- items.forEach(({id})=>deviceSelected.delete(id));
- renderDeviceAdminList();
- const fails=[];
- for(const {id,name} of items){
-  try{await Supa.deviceAdmin('admin_set',{browser_id:id,status,player_name:name})}catch(e){fails.push(e.message)}
- }
- if(fails.length){deviceAdminRows=JSON.parse(before);await loadDeviceAdmin(true);uiAlert('Không cập nhật được thiết bị',`${fails.length}/${items.length} thiết bị bị lỗi: ${fails[0]}`);return}
- deviceMsg(`Đã chuyển ${items.length} thiết bị sang “${DEVICE_STATUS_NAMES[status]}”.`);
- loadDeviceAdmin();
-}
-// Hộp duyệt: chọn tên có sẵn (tránh gõ sai tạo ra người chơi mới)
-function openApproveDevice(x){
- const known=[...new Set(deviceAdminRows.map(devName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
- const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
- box.innerHTML=`<h2 style="margin-top:0">✅ Duyệt thiết bị</h2>
-  <p>Tên thật: <b>${esc(x.real_name||'—')}</b></p>
-  <form id="approveForm"><label for="approveName"><b>Tên người chơi trên web</b></label>
-  <input id="approveName" list="approveNames" maxlength="20" required value="${esc(devName(x)||x.real_name||'')}" autocomplete="off">
-  <datalist id="approveNames">${known.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-  <p class="mut" id="approveHint" style="margin:6px 0 0"></p>
-  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn sec" id="approveCancel">Hủy</button><button type="submit" class="btn">Duyệt</button></div></form>`;
- const inp=$('#approveName'),hint=$('#approveHint');
- const upd=()=>{const v=inp.value.trim(),hit=known.find(n=>n.toLowerCase()===v.toLowerCase());
-  const used=deviceAdminRows.filter(r=>devName(r)===(hit||v)&&r.status==='allowed'&&r.browser_id!==x.browser_id).length;
-  hint.textContent=!v?'':hit?`Liên kết với người chơi đã có “${hit}” (đang dùng ${used}/${deviceMaxPerPlayer} máy).`:'Tên mới: sẽ tạo người chơi mới trên bảng xếp hạng.'};
- inp.oninput=upd;upd();inp.focus();inp.select();
- $('#approveCancel').onclick=()=>{ov.hidden=true};
- $('#approveForm').onsubmit=e=>{e.preventDefault();let v=inp.value.replace(/\s+/g,' ').trim();if(!v)return;
-  const hit=known.find(n=>n.toLowerCase()===v.toLowerCase());if(hit)v=hit;
-  ov.hidden=true;setDevices([{id:x.browser_id,name:v}],'allowed')};
-}
-$('#deviceTabs').addEventListener('click',e=>{const b=e.target.closest('[data-device-tab]');if(!b)return;deviceTab=b.dataset.deviceTab;deviceSelected.clear();try{localStorage.setItem('qz.deviceAdminTab',deviceTab)}catch{}renderDeviceAdminList()});
-$('#deviceSearch').addEventListener('input',e=>{deviceSearch=e.target.value;renderDeviceAdminList()});
-$('#deviceRows').addEventListener('change',e=>{
- if(e.target.matches('[data-device-all]')){const tab=devActiveTab(),kw=deviceSearch.trim().toLowerCase();deviceAdminRows.filter(x=>x.status===tab).filter(x=>!kw||[devName(x),x.real_name,x.browser_id,x.device_info].some(v=>String(v||'').toLowerCase().includes(kw))).forEach(x=>e.target.checked?deviceSelected.add(x.browser_id):deviceSelected.delete(x.browser_id));renderDeviceAdminList();return}
- if(e.target.matches('[data-device-check]')){const id=e.target.dataset.deviceCheck;e.target.checked?deviceSelected.add(id):deviceSelected.delete(id);renderDeviceAdminList()}
-});
-$('#deviceRows').addEventListener('click',e=>{
- const bulkBtn=e.target.closest('[data-device-bulk]');
- if(bulkBtn){
-  const act=bulkBtn.dataset.deviceBulk;if(act==='clear'){deviceSelected.clear();renderDeviceAdminList();return}
-  const sel=deviceAdminRows.filter(x=>deviceSelected.has(x.browser_id));if(!sel.length)return;
-  if(act==='allowed'){
-   const noName=sel.filter(x=>!devName(x));
-   uiConfirm('Duyệt nhiều thiết bị',`Duyệt ${sel.length} thiết bị đã chọn?${noName.length?` ${noName.length} thiết bị chưa có tên chơi sẽ dùng tên thật làm tên trên web.`:''}`,()=>setDevices(sel.map(x=>({id:x.browser_id,name:devName(x)||(x.real_name||'').trim()||'Người chơi'})),'allowed'));
-  }else uiConfirm(act==='blocked'?'Khóa thiết bị':'Thu hồi quyền',`${act==='blocked'?'Khóa':'Thu hồi quyền'} ${sel.length} thiết bị đã chọn?`,()=>setDevices(sel.map(x=>({id:x.browser_id,name:devName(x)||undefined})),act));
-  return;
- }
- const b=e.target.closest('[data-device-action]');if(!b)return;
- const x=deviceAdminRows.find(r=>r.browser_id===b.dataset.deviceId);if(!x)return;
- if(b.dataset.deviceAction==='allowed'){openApproveDevice(x);return}
- setDevices([{id:x.browser_id,name:devName(x)||undefined}],b.dataset.deviceAction);
-});
-$('#refreshDeviceList').onclick=()=>loadDeviceAdmin(true);
-// Báo số đơn chờ duyệt trên nút Quản lý khi admin đã đăng nhập (kể cả khi chưa mở trang quản trị)
-setInterval(async()=>{
- if(!$('#admin').hidden||document.hidden)return;
- try{if(!(await Supa.getSession()))return;const d=await Supa.deviceAdmin('admin_list');updatePendingBadge((d.devices||[]).filter(x=>x.status==='pending').length)}catch(e){}
-},30000);
-$('#saveDeviceMax').onclick=async()=>{try{const n=Math.max(1,Math.min(20,+$('#deviceMax').value||3));await Supa.deviceAdmin('admin_config',{max_devices:n});$('#deviceMax').value=n;deviceMaxPerPlayer=n;renderDeviceAdminList();uiAlert('Đã lưu giới hạn',`Tối đa ${n} thiết bị cho mỗi người chơi.`)}catch(e){uiAlert('Không lưu được',e.message)}};
 $('#bAdminHome').onclick = () => Tracker.openProtected();
 $('#bBackAdmin').onclick = () => { renderSaved(); renderPubDecks(); show('home'); };
 $('#bChangePin').onclick = () => Tracker.changePin();
@@ -2628,7 +2413,7 @@ function clearGameProgress(){
  return resumeWrite;
 }
 async function loadResumeCard(){renderResumeCard(await BigStore.get(GAME_RESUME_KEY,null));}
-async function guardedStart(){if(Acct.s?.sid&&!(await acctPing()))return;const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);try{await Supa.requireDevice(n);start(true)}catch(e){if($('#deviceNotice').hidden)uiAlert('Chưa thể bắt đầu',e.message)}}
+async function guardedStart(){if(Acct.s?.sid&&!(await acctPing()))return;const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);start(true)}
 $('#bStart').onclick=()=>{
   const n=$('#name').value.trim();
   if(!n){
@@ -2676,7 +2461,7 @@ function start(deviceChecked=false){
 async function resumeSavedGame(){
  const snapshot=await BigStore.get(GAME_RESUME_KEY,null),s=snapshot&&snapshot.state;
  if(!s||!Array.isArray(s.qs)||!s.qs.length){renderResumeCard(null);return}
- try{await Supa.requireDevice(s.name||$('#name').value.trim())}catch(e){if($('#deviceNotice').hidden)uiAlert('Chưa thể tiếp tục',e.message);return}
+ if(Acct.s?.sid&&!(await acctPing()))return;
  const clock=Store.get(GAME_RESUME_CLOCK,null);
  const savedClock=clock&&clock.stepKey===snapshot.stepKey&&clock.savedAt>=snapshot.savedAt;
  const remainingMs=Math.max(0,Number(savedClock?clock.remainingMs:snapshot.remainingMs)||0);
@@ -2967,7 +2752,7 @@ function finish(){
   await loadResumeCard();
   renderPubDecks();
   Tracker.updateBadge();
-  await Cloud.init();LB.load();refreshDeviceApplyState();
+  await Cloud.init();LB.load();
   await PubDecks.init();
   renderPubDecks();
   // Admin monitoring refresh is independent of the legacy cloud connection.
