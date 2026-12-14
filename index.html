@@ -30,6 +30,8 @@ textarea{resize:vertical;min-height:54px}
 .auth-card .pw-wrap input{margin:0;padding-right:46px}
 .pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:inherit;font-size:1.15rem;line-height:1;padding:6px;cursor:pointer;opacity:.75}
 .pw-eye:hover{opacity:1}
+.pw-rules{list-style:none;padding:0;margin:-4px 0 10px;text-align:left;font-size:.85rem}
+.pw-rules li{color:var(--mut,#aaa)}.pw-rules li.ok{color:#5ee08a}
 .auth-card h3{margin:0 0 10px;font-size:1.05rem}
 .auth-card input{display:block;width:100%;box-sizing:border-box;margin:0 0 10px}
 .auth-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--mut,#aaa);font-size:.85rem}
@@ -271,7 +273,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
   <form id="regForm" autocomplete="on" hidden>
    <h3>Đăng ký tài khoản</h3>
    <input id="rgUser" name="username" autocomplete="username" placeholder="Tên đăng nhập (3–20 ký tự: a-z, 0-9, . _)" maxlength="20" autocapitalize="none" spellcheck="false" required>
-   <input id="rgPass" name="new-password" type="password" autocomplete="new-password" placeholder="Mật khẩu (ít nhất 6 ký tự)" maxlength="72" required>
+   <input id="rgPass" name="new-password" type="password" autocomplete="new-password" placeholder="Mật khẩu (8+ ký tự, có chữ hoa và số)" maxlength="72" required>
    <input id="rgPass2" name="confirm-password" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu" maxlength="72" required>
    <button class="btn" type="submit">Đăng ký</button>
   </form>
@@ -1272,7 +1274,7 @@ function acctClear(msg){
  const t=Acct.s?.access_token;Acct.save(null);
  if(t)fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:'POST',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${t}`}}).catch(()=>{});
  try{google.accounts.id.disableAutoSelect()}catch(e){}
- ['#liPass','#rgPass','#rgPass2'].forEach(k=>{$(k).value='';$(k).type='password'});$$('.pw-eye').forEach(b=>b.textContent='👁');acctToggle(false);
+ ['#liPass','#rgPass','#rgPass2'].forEach(k=>{$(k).value='';$(k).type='password'});$$('.pw-eye').forEach(b=>b.textContent='👁');renderPwRules();acctToggle(false);
  renderAcct();initGoogle(false);if($('#game').hidden)acctGate();if(msg)uiAlert('Đã đăng xuất',msg);
 }
 // Màn đăng nhập trước khi vào trang chơi; "Chơi thử" chỉ nhớ trong phiên trình duyệt này
@@ -1303,6 +1305,9 @@ async function onGoogleCredential(r){
  catch(e){Acct.save(null);renderAcct();uiAlert('Đăng nhập chưa được',e.message);initGoogle(false)}
 }
 // Tài khoản tên đăng nhập dùng email nội bộ (máy chủ tạo khi đăng ký), người dùng chỉ thấy tên đăng nhập
+const PW_RULES=[['8 ký tự trở lên',p=>p.length>=8],['Có chữ viết hoa (A–Z)',p=>/[A-Z]/.test(p)],['Có chữ số (0–9)',p=>/[0-9]/.test(p)]];
+const pwStrong=p=>PW_RULES.every(([,f])=>f(p))&&p.length<=72;
+function renderPwRules(){const p=$('#rgPass').value,ul=$('#pwRules');if(ul)ul.innerHTML=PW_RULES.map(([t,f])=>`<li class="${f(p)?'ok':''}">${f(p)?'✓':'•'} ${t}</li>`).join('')}
 async function acctPasswordLogin(u,p){
  const s=await Supa.auth('token?grant_type=password',{email:`${String(u).trim().toLowerCase()}@users.ontap11.local`,password:p});
  Acct.save(s);try{await acctBind()}catch(e){Acct.save(null);throw e}
@@ -1334,6 +1339,8 @@ function acctBoot(){
  $$('#login input[type=password]').forEach(inp=>{const w=document.createElement('div');w.className='pw-wrap';inp.before(w);w.append(inp);
   const b=document.createElement('button');b.type='button';b.className='pw-eye';b.textContent='👁';b.title=b.ariaLabel='Hiện mật khẩu';w.append(b);
   b.onclick=()=>{const show=inp.type==='password';inp.type=show?'text':'password';b.textContent=show?'🙈':'👁';b.title=b.ariaLabel=show?'Ẩn mật khẩu':'Hiện mật khẩu';inp.focus()}});
+ $('#rgPass').closest('.pw-wrap').after(Object.assign(document.createElement('ul'),{className:'pw-rules',id:'pwRules'}));
+ $('#rgPass').addEventListener('input',renderPwRules);renderPwRules();
  const toggle=acctToggle=reg=>{$('#loginForm').hidden=reg;$('#regForm').hidden=!reg;$('#authSwitch').innerHTML=reg?'Đã có tài khoản? <a href="#" id="toLogin">Đăng nhập</a>':'Chưa có tài khoản? <a href="#" id="toReg">Đăng ký ngay</a>';$(reg?'#toLogin':'#toReg').onclick=e=>{e.preventDefault();toggle(!reg)};$(reg?'#rgUser':'#liUser').focus()};
  $('#toReg').onclick=e=>{e.preventDefault();toggle(true)};
  const busy=(f,on)=>{const b=f.querySelector('button');b.disabled=on};
@@ -1341,7 +1348,7 @@ function acctBoot(){
   try{await acctPasswordLogin($('#liUser').value,$('#liPass').value)}catch(err){uiAlert('Đăng nhập chưa được',/invalid/i.test(err.message)?'Sai tên đăng nhập hoặc mật khẩu.':err.message)}finally{busy(f,false)}};
  $('#regForm').onsubmit=async e=>{e.preventDefault();const f=e.target,u=$('#rgUser').value.trim().toLowerCase(),p=$('#rgPass').value;
   if(!/^[a-z0-9_.]{3,20}$/.test(u))return uiAlert('Tên đăng nhập chưa hợp lệ','Dùng 3–20 ký tự: chữ thường không dấu, số, dấu chấm hoặc gạch dưới.');
-  if(p.length<6)return uiAlert('Mật khẩu quá ngắn','Mật khẩu cần ít nhất 6 ký tự.');
+  if(!pwStrong(p))return uiAlert('Mật khẩu chưa đủ mạnh','Mật khẩu cần ít nhất 8 ký tự, có ít nhất 1 chữ viết hoa và 1 chữ số.');
   if(p!==$('#rgPass2').value)return uiAlert('Mật khẩu không khớp','Hai ô mật khẩu phải giống nhau.');
   busy(f,true);try{await Supa.deviceCall('acct_register',{username:u,password:p});await acctPasswordLogin(u,p)}catch(err){uiAlert('Đăng ký chưa được',err.message)}finally{busy(f,false)}};
  if(GOOGLE_CLIENT_ID){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>initGoogle(true);document.head.appendChild(sc)}
@@ -1443,7 +1450,8 @@ async function loadAcctAdmin(){
   setHtmlKeepScroll($('#accRows'),accRows.length?accRows.map(r=>`<div class="acc-row"><span><b>${esc(r.username||r.display_name)}</b> ${r.username?'':`<span class="mut">(Google${r.email?' · '+esc(r.email):''})</span>`}<br><span class="mut" style="font-size:.85rem">${r.devices}/2 máy · ${r.online?'🟢 đang đăng nhập':'⚪ không đăng nhập'} · tạo ${new Date(r.created_at).toLocaleDateString('vi-VN')}</span></span>${r.username?`<button class="btn sm" data-reset="${esc(r.user_id)}" type="button">🔑 Đặt lại mật khẩu</button>`:''}</div>`).join(''):'<p class="mut">Không có tài khoản nào.</p>');
  }catch(e){$('#accRows').textContent='Không tải được danh sách tài khoản: '+e.message}
 }
-function newTempPassword(){const a='abcdefghjkmnpqrstuvwxyz23456789';return [...crypto.getRandomValues(new Uint8Array(8))].map(x=>a[x%a.length]).join('')}
+// Mật khẩu tạm 10 ký tự, luôn có chữ hoa + số (bỏ ký tự dễ nhầm như l/1, O/0)
+function newTempPassword(){for(;;){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',p=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>a[x%a.length]).join('');if(pwStrong(p))return p}}
 $('#accSearch').addEventListener('input',()=>{clearTimeout(accSearchT);accSearchT=setTimeout(loadAcctAdmin,350)});
 $('#accRefresh').onclick=loadAcctAdmin;
 $('#accRows').addEventListener('click',e=>{
@@ -1455,7 +1463,7 @@ $('#accRows').addEventListener('click',e=>{
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" id="rpCancel" type="button">Huỷ</button><button class="btn" id="rpOk" type="button">Đặt lại</button></div>`;
  $('#rpCancel').onclick=()=>ov.hidden=true;
  $('#rpOk').onclick=async()=>{
-  const pw=$('#rpNew').value;const err=m=>{$('#rpErr').textContent=m;$('#rpErr').hidden=false};if(pw.trim().length<6)return err('Mật khẩu mới cần ít nhất 6 ký tự.');
+  const pw=$('#rpNew').value;const err=m=>{$('#rpErr').textContent=m;$('#rpErr').hidden=false};if(!pwStrong(pw))return err('Mật khẩu cần ít nhất 8 ký tự, có ít nhất 1 chữ viết hoa và 1 chữ số.');
   const ok=$('#rpOk');ok.disabled=true;
   try{
    await Supa.deviceAdmin('admin_reset_password',{user_id:r.user_id,password:pw});
