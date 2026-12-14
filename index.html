@@ -1540,6 +1540,7 @@ function isRedCssColor(c){
  return r>120 && (r-g)>50 && (r-b)>50;
 }
 
+const FIGURES_ON=false;
 const Loader={
  async read(file,prog){
   const ext=file.name.split('.').pop().toLowerCase();
@@ -1584,7 +1585,8 @@ const Loader={
    for(let p=1;p<=pdf.numPages;p++){
     const page=await pdf.getPage(p),c=await page.getTextContent();
     await Loader.colors(page,c.items);
-    try{await Loader.figures(page,c.items,imgs)}catch(e){console.warn('Không cắt được hình trang',p,e)}
+    // Tự gắn hình (đồ thị, hình vẽ) tạm tắt vì chưa ổn định; bật lại: FIGURES_ON=true
+    if(FIGURES_ON)try{await Loader.figures(page,c.items,imgs)}catch(e){console.warn('Không cắt được hình trang',p,e)}
     const t=Loader.pdfText(c.items);
     let t2=t;
     if(t.replace(/\s/g,'').length<15){try{$('#ptxt').textContent=`Trang ${p}/${pdf.numPages} không có lớp chữ, đang nhận dạng bằng OCR (lần đầu có thể mất vài chục giây)…`;t2=await Loader.ocr(page);ocr.push(p)}catch(e){console.warn(e)}if(t2.replace(/\s/g,'').length<15)empty.push(p)}
