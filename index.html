@@ -38,6 +38,11 @@ textarea{resize:vertical;min-height:54px}
 .auth-or::before,.auth-or::after{content:"";flex:1;border-top:1px solid #ffffff30}
 .btn.ghost{background:transparent;border:1px solid #ffffff40;color:inherit;font-weight:600}
 .btn:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.6)}
+.btn.loading,.btn.loading:disabled{position:relative;color:transparent!important;opacity:.85;filter:none;cursor:progress}
+.btn.loading::after{content:"";position:absolute;inset:0;margin:auto;width:1.1em;height:1.1em;border:2.5px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+.auth-card{position:relative}
+.auth-card.wait::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#0008 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Ccircle cx='25' cy='25' r='20' fill='none' stroke='%23fff' stroke-width='5' stroke-dasharray='90 40'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 25 25' to='360 25 25' dur='.8s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E") center/44px no-repeat}
+@keyframes spin{to{transform:rotate(360deg)}}
 .btn{border:0;border-radius:14px;padding:11px 17px;font:inherit;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2));cursor:pointer;margin:4px 6px 4px 0;display:inline-flex;align-items:center;gap:6px}
 .btn.sec{background:var(--inp);color:var(--tx);border:2px solid var(--bd)}
 .btn.sm{padding:6px 12px;font-size:.88rem;border-radius:11px}
@@ -1239,13 +1244,18 @@ async function initGoogle(prompt){
  if(prompt&&!Acct.s?.sid)google.accounts.id.prompt(); // One Tap: gợi ý đăng nhập nhanh bằng tài khoản Google đã dùng
 }
 async function onGoogleCredential(r){
+ const card=$('#login .auth-card');card?.classList.add('wait');
  try{const s=await Supa.auth('token?grant_type=id_token',{provider:'google',id_token:r.credential,nonce:gNonce});Acct.save(s);await acctBind()}
  catch(e){Acct.save(null);renderAcct();uiAlert('Đăng nhập chưa được',e.message);initGoogle(false)}
+ finally{card?.classList.remove('wait')}
 }
 // Tài khoản tên đăng nhập dùng email nội bộ (máy chủ tạo khi đăng ký), người dùng chỉ thấy tên đăng nhập
 const PW_RULES=[['8 ký tự trở lên',p=>p.length>=8],['Có chữ viết hoa (A–Z)',p=>/[A-Z]/.test(p)],['Có chữ số (0–9)',p=>/[0-9]/.test(p)]];
 const pwStrong=p=>PW_RULES.every(([,f])=>f(p))&&p.length<=72;
 function renderPwRules(){const p=$('#rgPass').value,ul=$('#pwRules');if(ul)ul.innerHTML=PW_RULES.map(([t,f])=>`<li class="${f(p)?'ok':''}">${f(p)?'✓':'•'} ${t}</li>`).join('')}
+// Nút đang chờ máy chủ: hiện vòng xoay + khoá bấm lại. Trả về hàm tắt.
+function btnLoading(b,on=true){if(!b)return;b.disabled=on;b.classList.toggle('loading',on);b.setAttribute('aria-busy',on)}
+async function withLoading(b,fn){if(b?.classList.contains('loading'))return;btnLoading(b);try{return await fn()}finally{btnLoading(b,false)}}
 async function acctPasswordLogin(u,p){
  const s=await Supa.auth('token?grant_type=password',{email:`${String(u).trim().toLowerCase()}@users.ontap11.local`,password:p});
  Acct.save(s);try{await acctBind()}catch(e){Acct.save(null);throw e}
@@ -1261,7 +1271,7 @@ function showDeviceLimit(d){
  ${d.devices.map(x=>`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:6px 0"><span>💻 ${esc(x.device_info||'Máy không rõ tên')}<br><span class="mut" style="font-size:.85rem">Dùng lần cuối: ${new Date(x.last_seen).toLocaleString('vi-VN')}</span></span><button class="btn" data-rm="${esc(x.browser_id)}" type="button" ${d.removals_left>0?'':'disabled'}>Gỡ máy này</button></div>`).join('')}
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="dlCancel" type="button">Huỷ</button></div>`;
  $('#dlCancel').onclick=()=>{ov.hidden=true;acctClear()};
- $$('[data-rm]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await Acct.call('acct_remove_device',{remove_browser_id:b.dataset.rm});ov.hidden=true;await acctBind()}catch(e){acctClear();uiAlert('Chưa gỡ được',e.message)}});
+ $$('[data-rm]').forEach(b=>b.onclick=async()=>{btnLoading(b);try{await Acct.call('acct_remove_device',{remove_browser_id:b.dataset.rm});ov.hidden=true;await acctBind()}catch(e){acctClear();uiAlert('Chưa gỡ được',e.message)}});
 }
 // Trả về false (và đăng xuất) nếu tài khoản vừa được đăng nhập ở máy khác
 async function acctPing(){
@@ -1281,7 +1291,7 @@ function acctBoot(){
  $('#rgPass').addEventListener('input',renderPwRules);renderPwRules();
  const toggle=acctToggle=reg=>{$('#loginForm').hidden=reg;$('#regForm').hidden=!reg;$('#authSwitch').innerHTML=reg?'Đã có tài khoản? <a href="#" id="toLogin">Đăng nhập</a>':'Chưa có tài khoản? <a href="#" id="toReg">Đăng ký ngay</a>';$(reg?'#toLogin':'#toReg').onclick=e=>{e.preventDefault();toggle(!reg)};$(reg?'#rgUser':'#liUser').focus()};
  $('#toReg').onclick=e=>{e.preventDefault();toggle(true)};
- const busy=(f,on)=>{const b=f.querySelector('button');b.disabled=on};
+ const busy=(f,on)=>btnLoading(f.querySelector('button[type=submit]'),on);
  $('#loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target;busy(f,true);
   try{await acctPasswordLogin($('#liUser').value,$('#liPass').value)}catch(err){uiAlert('Đăng nhập chưa được',/invalid/i.test(err.message)?'Sai tên đăng nhập hoặc mật khẩu.':err.message)}finally{busy(f,false)}};
  $('#regForm').onsubmit=async e=>{e.preventDefault();const f=e.target,u=$('#rgUser').value.trim().toLowerCase(),p=$('#rgPass').value;
@@ -1326,20 +1336,22 @@ function accState(r){
  const ms=Date.parse(r.access_until)-Date.now(),d=new Date(r.access_until).toLocaleDateString('vi-VN');
  return ms<=0?`<b style="color:#ff8a8a">⛔ Hết hạn (${d})</b>`:`⏳ Còn ${Math.ceil(ms/864e5)} ngày (đến ${d})`;
 }
-async function accOp(r,op,extra={}){
+async function accOp(r,op,extra={},b){
+ btnLoading(b);
  try{await Supa.deviceAdmin('admin_account_set',{user_id:r.user_id,op,...extra});$('#modalOv').hidden=true;loadAcctAdmin()}
  catch(e){uiAlert('Chưa thực hiện được',e.message)}
+ finally{btnLoading(b,false)}
 }
 function newTempPassword(){for(;;){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',p=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>a[x%a.length]).join('');if(pwStrong(p))return p}}
 $('#accSearch').addEventListener('input',()=>{clearTimeout(accSearchT);accSearchT=setTimeout(loadAcctAdmin,350)});
-$('#accRefresh').onclick=loadAcctAdmin;
+$('#accRefresh').onclick=e=>withLoading(e.currentTarget,loadAcctAdmin);
 $('#accRows').addEventListener('click',e=>{
  const o=e.target.closest('[data-acc-op]');
  if(o){
   const r=accRows.find(x=>x.user_id===o.dataset.id);if(!r)return;const who=esc(r.username||r.display_name),op=o.dataset.accOp;
-  if(op==='lock')return uiConfirm('Khóa tài khoản',`Khóa “${r.username||r.display_name}”? Máy đang dùng sẽ bị đăng xuất và không đăng nhập lại được cho tới khi bạn mở khóa.`,()=>accOp(r,'lock'));
-  if(op==='unlock')return accOp(r,'unlock');
-  if(op==='delete')return uiConfirm('Xóa tài khoản',`Xóa vĩnh viễn “${r.username||r.display_name}”? Không khôi phục được; người này phải đăng ký lại.`,()=>accOp(r,'delete'));
+  if(op==='lock')return uiConfirm('Khóa tài khoản',`Khóa “${r.username||r.display_name}”? Máy đang dùng sẽ bị đăng xuất và không đăng nhập lại được cho tới khi bạn mở khóa.`,()=>accOp(r,'lock',{},o));
+  if(op==='unlock')return accOp(r,'unlock',{},o);
+  if(op==='delete')return uiConfirm('Xóa tài khoản',`Xóa vĩnh viễn “${r.username||r.display_name}”? Không khôi phục được; người này phải đăng ký lại.`,()=>accOp(r,'delete',{},o));
   const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
   box.innerHTML=`<h2 style="margin-top:0">⏳ Thời hạn truy cập</h2><p>Tài khoản: <b>${who}</b><br><span class="mut">Hiện tại: ${accState(r)}</span></p>
    <label for="accDays"><b>Cho chơi thêm</b> (tính từ hôm nay, hết hạn thì tự đóng)</label>
@@ -1348,8 +1360,8 @@ $('#accRows').addEventListener('click',e=>{
    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sec" id="accUnlimit" type="button">♾️ Bỏ giới hạn</button><button class="btn sec" id="accCancel" type="button">Huỷ</button><button class="btn" id="accSave" type="button">Lưu</button></div>`;
   box.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>{$('#accDays').value=b.dataset.days});
   $('#accCancel').onclick=()=>ov.hidden=true;
-  $('#accUnlimit').onclick=()=>accOp(r,'unlimit');
-  $('#accSave').onclick=()=>{const n=+$('#accDays').value;if(!Number.isInteger(n)||n<1||n>30){$('#accDaysErr').textContent='Nhập số ngày từ 1 đến 30.';$('#accDaysErr').hidden=false;return}accOp(r,'access',{days:n})};
+  $('#accUnlimit').onclick=e=>accOp(r,'unlimit',{},e.currentTarget);
+  $('#accSave').onclick=()=>{const n=+$('#accDays').value;if(!Number.isInteger(n)||n<1||n>30){$('#accDaysErr').textContent='Nhập số ngày từ 1 đến 30.';$('#accDaysErr').hidden=false;return}accOp(r,'access',{days:n},$('#accSave'))};
   return;
  }
  const b=e.target.closest('[data-reset]');if(!b)return;
@@ -1361,7 +1373,7 @@ $('#accRows').addEventListener('click',e=>{
  $('#rpCancel').onclick=()=>ov.hidden=true;
  $('#rpOk').onclick=async()=>{
   const pw=$('#rpNew').value;const err=m=>{$('#rpErr').textContent=m;$('#rpErr').hidden=false};if(!pwStrong(pw))return err('Mật khẩu cần ít nhất 8 ký tự, có ít nhất 1 chữ viết hoa và 1 chữ số.');
-  const ok=$('#rpOk');ok.disabled=true;
+  const ok=$('#rpOk');btnLoading(ok);
   try{
    await Supa.deviceAdmin('admin_reset_password',{user_id:r.user_id,password:pw});
    box.innerHTML=`<h2 style="margin-top:0">✅ Đã đặt lại mật khẩu</h2><p>Báo cho học sinh thông tin đăng nhập mới:</p><p style="font-size:1.1rem">Tên đăng nhập: <b>${esc(r.username)}</b><br>Mật khẩu: <b id="rpShow" style="font-family:ui-monospace,Consolas,monospace;letter-spacing:1px">${esc(pw)}</b></p>
@@ -1369,7 +1381,7 @@ $('#accRows').addEventListener('click',e=>{
    $('#rpCopy').onclick=()=>navigator.clipboard?.writeText(`Tên đăng nhập: ${r.username}\nMật khẩu: ${pw}`).then(()=>{$('#rpCopy').textContent='✓ Đã chép'}).catch(()=>{});
    $('#rpDone').onclick=()=>ov.hidden=true;
    loadAcctAdmin();
-  }catch(e2){ok.disabled=false;err('Chưa đặt lại được: '+e2.message)}
+  }catch(e2){btnLoading(ok,false);err('Chưa đặt lại được: '+e2.message)}
  };
 });
 $('#bAdminHome').onclick = () => Tracker.openProtected();
@@ -2441,7 +2453,7 @@ function clearGameProgress(){
  return resumeWrite;
 }
 async function loadResumeCard(){renderResumeCard(await BigStore.get(GAME_RESUME_KEY,null));}
-async function guardedStart(){if(Acct.s?.sid&&!(await acctPing()))return;const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);start(true)}
+async function guardedStart(){if(Acct.s?.sid&&!(await withLoading([$('#bAgain'),$('#bStart')].find(b=>b?.offsetParent),acctPing)))return;const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);start(true)}
 $('#bStart').onclick=()=>{
   const n=$('#name').value.trim();
   if(!n){
@@ -2489,7 +2501,7 @@ function start(deviceChecked=false){
 async function resumeSavedGame(){
  const snapshot=await BigStore.get(GAME_RESUME_KEY,null),s=snapshot&&snapshot.state;
  if(!s||!Array.isArray(s.qs)||!s.qs.length){renderResumeCard(null);return}
- if(Acct.s?.sid&&!(await acctPing()))return;
+ if(Acct.s?.sid&&!(await withLoading($('#bResume'),acctPing)))return;
  const clock=Store.get(GAME_RESUME_CLOCK,null);
  const savedClock=clock&&clock.stepKey===snapshot.stepKey&&clock.savedAt>=snapshot.savedAt;
  const remainingMs=Math.max(0,Number(savedClock?clock.remainingMs:snapshot.remainingMs)||0);
