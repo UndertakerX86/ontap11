@@ -8,10 +8,7 @@
   await loadResumeCard();
   renderPubDecks();
   Tracker.updateBadge();
-  await Cloud.init();LB.load();
-  await PubDecks.init();
-  renderPubDecks();
-  // Admin monitoring refresh is independent of the legacy cloud connection.
+  LB.load();
   setInterval(async()=>{
    if(!$('#admin').hidden && await Supa.getSession()) await Tracker.renderAdmin();
   },5000);

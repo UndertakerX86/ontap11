@@ -130,7 +130,7 @@ function acctBoot(){
   if(p!==$('#rgPass2').value)return uiAlert('Mật khẩu không khớp','Hai ô mật khẩu phải giống nhau.');
   busy(f,true);try{await Supa.deviceCall('acct_register',{username:u,password:p});await acctPasswordLogin(u,p)}catch(err){uiAlert('Đăng ký chưa được',err.message)}finally{busy(f,false)}};
  if(GOOGLE_CLIENT_ID){const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>initGoogle(true);document.head.appendChild(sc)}
- setInterval(()=>{if(!document.hidden)acctPing()},30000);
+ setInterval(()=>{if(!document.hidden&&Date.now()-(Acct.okAt||0)>30000)acctPing()},30000); // bỏ qua nếu vừa gửi cập nhật ván thành công (máy chủ đã kiểm tra phiên)
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)acctPing()});
 }
 function deviceInfoText(){

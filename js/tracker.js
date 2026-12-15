@@ -3,7 +3,6 @@
 const Tracker = {
   KEY_ACTIVE: 'qz.live.active',
   KEY_HIST: 'qz.live.history',
-  PIN_KEY: 'qz.admin.pin',
   bc: ('BroadcastChannel' in window) ? new BroadcastChannel('qz_live_sync') : null,
   simTimer: null,
   cloudActive: {},
@@ -11,31 +10,6 @@ const Tracker = {
   expiringSessions: new Set(),
   idleTimer: null,
   idleSessionId: null,
-
-  getPin(){
-    return Store.get(this.PIN_KEY, '') || EMBEDDED_ADMIN_PIN || '';
-  },
-
-  async syncPinFromCloud(){
-    if(this.getPin()) return this.getPin();
-    try {
-      const st = await Promise.race([
-        Cloud.getState(),
-        new Promise(r => setTimeout(() => r(null), 1500))
-      ]);
-      if(st && st.admin_pin){
-        Store.set(this.PIN_KEY, st.admin_pin);
-        return st.admin_pin;
-      }
-    } catch(e){}
-    return '';
-  },
-
-  async savePinEverywhere(pin){
-    const ok = await Cloud.mutate(cur => { cur.admin_pin = pin; });
-    if(ok) Store.set(this.PIN_KEY, pin);
-    return ok;
-  },
 
   async openProtected(onSuccess){
     const ov=$('#modalOv'),box=$('#modalBox');
@@ -136,7 +110,7 @@ const Tracker = {
     active[id] = sessData;
     this.saveActive(active);
     this.resetIdleTimer(id);
-    Supa.saveLive(sessData).catch(e=>console.warn('Không lưu được phiên chơi:',e.message));
+    this.sendLive(sessData);
     return id;
   },
 
@@ -148,7 +122,21 @@ const Tracker = {
     const snap = { ...active[id] };
     this.saveActive(active);
     this.resetIdleTimer(id);
-    Supa.saveLive(snap).catch(e=>console.warn('Không cập nhật được phiên chơi:',e.message));
+    // Gom cập nhật: tối đa 1 lần gửi / LIVE_GAP, gửi bản mới nhất khi hết hạn chờ
+    const wait=this.liveSentAt+this.LIVE_GAP-Date.now();
+    if(wait<=0)return this.sendLive(snap);
+    if(!this.liveTimer)this.liveTimer=setTimeout(()=>{this.liveTimer=null;const a=Store.get(this.KEY_ACTIVE,{})[id];if(a)this.sendLive({...a})},wait);
+  },
+
+  LIVE_GAP: 20000,
+  liveSentAt: 0,
+  liveTimer: null,
+  sendLive(snap){
+    this.liveSentAt=Date.now();
+    Supa.saveLive(snap).then(()=>{Acct.okAt=Date.now()}).catch(e=>{
+      if(e.code==='session_gone')acctClear(e.message); // máy khác đã đăng nhập: thay cho acct_ping
+      else console.warn('Không lưu được phiên chơi:',e.message);
+    });
   },
 
   endSession(id, status){
@@ -160,7 +148,8 @@ const Tracker = {
     delete this.cloudActive[id];
     if(this.idleSessionId===id){clearTimeout(this.idleTimer);this.idleTimer=null;this.idleSessionId=null;}
     this.saveActive(active);
-    Supa.saveLive({...s,status:'ended',updatedAt:Date.now()}).catch(e=>console.warn('Không đóng được phiên chơi:',e.message));
+    clearTimeout(this.liveTimer);this.liveTimer=null;
+    this.sendLive({...s,status:'ended',updatedAt:Date.now()});
     const endedAt = Date.now();
     this.pushHistory({
       ...s,
