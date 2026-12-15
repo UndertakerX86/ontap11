@@ -262,7 +262,7 @@ sup,sub{font-size:.68em;line-height:0}sup{vertical-align:super}sub{vertical-alig
    <input id="liUser" name="username" autocomplete="username" placeholder="Tên đăng nhập" maxlength="20" autocapitalize="none" spellcheck="false" required>
    <input id="liPass" name="password" type="password" autocomplete="current-password" placeholder="Mật khẩu" maxlength="72" required>
    <button class="btn" type="submit">Đăng nhập</button>
-   <p class="mut" style="font-size:.85rem;margin:8px 0 0">Quên mật khẩu? Hãy liên hệ quản trị viên để được đặt lại.</p>
+   <p class="mut" style="font-size:.85rem;margin:8px 0 0">Quên mật khẩu? <a href="#" id="forgotPw">Đặt lại mật khẩu</a></p>
   </form>
   <form id="regForm" autocomplete="on" hidden>
    <h3>Đăng ký tài khoản</h3>
@@ -1257,6 +1257,30 @@ function renderPwRules(){const p=$('#rgPass').value,ul=$('#pwRules');if(ul)ul.in
 // Nút đang chờ máy chủ: hiện vòng xoay + khoá bấm lại. Trả về hàm tắt.
 function btnLoading(b,on=true){if(!b)return;b.disabled=on;b.classList.toggle('loading',on);b.setAttribute('aria-busy',on)}
 async function withLoading(b,fn){if(b?.classList.contains('loading'))return;btnLoading(b);try{return await fn()}finally{btnLoading(b,false)}}
+// Quên mật khẩu: nhắn admin qua Facebook -> admin bấm duyệt -> trong 30 phút tự đặt mật khẩu mới tại đây
+const ADMIN_FB='https://www.facebook.com/vladimir.teo.2024/';
+function showForgotPw(){
+ const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
+ box.innerHTML=`<h2 style="margin-top:0">🔑 Đặt lại mật khẩu</h2>
+ <p><b>Bước 1.</b> Nhắn quản trị viên qua <a href="${ADMIN_FB}" target="_blank" rel="noopener">Facebook</a>, ghi tên đăng nhập của bạn để xin đặt lại mật khẩu.</p>
+ <p><b>Bước 2.</b> Khi được duyệt, trong vòng <b>30 phút</b> hãy nhập mật khẩu mới dưới đây rồi đăng nhập lại.</p>
+ <form id="fpForm"><input id="fpUser" autocomplete="username" placeholder="Tên đăng nhập" maxlength="20" autocapitalize="none" spellcheck="false" required>
+ <input id="fpPass" type="password" autocomplete="new-password" placeholder="Mật khẩu mới" maxlength="72" required>
+ <input id="fpPass2" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" maxlength="72" required>
+ <p class="mut" style="font-size:.85rem;margin:4px 0">Ít nhất 8 ký tự, có 1 chữ viết hoa và 1 chữ số.</p><p id="fpErr" role="alert" style="color:#ff8a8a;margin:6px 0 0" hidden></p>
+ <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" id="fpCancel" type="button">Huỷ</button><button class="btn" type="submit">Đặt mật khẩu mới</button></div></form>`;
+ $('#fpUser').value=$('#liUser').value.trim().toLowerCase();
+ $('#fpCancel').onclick=()=>ov.hidden=true;
+ $('#fpForm').onsubmit=e=>{e.preventDefault();const u=$('#fpUser').value.trim().toLowerCase(),p=$('#fpPass').value,err=m=>{$('#fpErr').textContent=m;$('#fpErr').hidden=false};
+  if(!/^[a-z0-9_.]{3,20}$/.test(u))return err('Tên đăng nhập chưa hợp lệ.');
+  if(!pwStrong(p))return err('Mật khẩu cần ít nhất 8 ký tự, có ít nhất 1 chữ viết hoa và 1 chữ số.');
+  if(p!==$('#fpPass2').value)return err('Hai ô mật khẩu phải giống nhau.');
+  withLoading(e.target.querySelector('button[type=submit]'),async()=>{
+   try{await Supa.deviceCall('acct_reset_password',{username:u,password:p})}catch(x){return err(x instanceof TypeError?'Mất kết nối mạng, hãy thử lại.':x.message)}
+   ov.hidden=true;$('#liUser').value=u;$('#liPass').value='';uiAlert('Đã đặt mật khẩu mới ✅','Hãy đăng nhập lại bằng mật khẩu mới.',()=>$('#liPass').focus());
+  });
+ };
+}
 async function acctPasswordLogin(u,p){
  const s=await Supa.auth('token?grant_type=password',{email:`${String(u).trim().toLowerCase()}@users.ontap11.local`,password:p});
  Acct.save(s);try{await acctBind()}catch(e){Acct.save(null);throw e}
@@ -1315,6 +1339,7 @@ function acctBoot(){
  $('#rgPass').addEventListener('input',renderPwRules);renderPwRules();
  const toggle=acctToggle=reg=>{$('#loginForm').hidden=reg;$('#regForm').hidden=!reg;$('#authSwitch').innerHTML=reg?'Đã có tài khoản? <a href="#" id="toLogin">Đăng nhập</a>':'Chưa có tài khoản? <a href="#" id="toReg">Đăng ký ngay</a>';$(reg?'#toLogin':'#toReg').onclick=e=>{e.preventDefault();toggle(!reg)};$(reg?'#rgUser':'#liUser').focus()};
  $('#toReg').onclick=e=>{e.preventDefault();toggle(true)};
+ $('#forgotPw').onclick=e=>{e.preventDefault();showForgotPw()};
  const busy=(f,on)=>btnLoading(f.querySelector('button[type=submit]'),on);
  $('#loginForm').onsubmit=async e=>{e.preventDefault();const f=e.target;busy(f,true);
   try{await acctPasswordLogin($('#liUser').value,$('#liPass').value)}catch(err){uiAlert('Đăng nhập chưa được',/invalid/i.test(err.message)?'Sai tên đăng nhập hoặc mật khẩu.':err.message)}finally{busy(f,false)}};
@@ -1350,10 +1375,9 @@ async function loadAcctAdmin(){
  try{
   const d=await Supa.deviceAdmin('admin_accounts',{q:$('#accSearch').value});if(seq!==accSeq)return; // bỏ kết quả cũ về muộn
   accRows=d.rows||[];
-  setHtmlKeepScroll($('#accRows'),accRows.length?accRows.map(r=>`<div class="acc-row"><span><b>${esc(r.username||r.display_name)}</b> ${r.username?'':`<span class="mut">(Google${r.email?' · '+esc(r.email):''})</span>`}<br><span class="mut" style="font-size:.85rem">${accState(r)} · 🪙 ${r.tokens??0} token · ${r.devices}/2 máy · ${r.online?'🟢 đang đăng nhập':'⚪ không đăng nhập'} · tạo ${new Date(r.created_at).toLocaleDateString('vi-VN')}</span></span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><button class="btn sm sec" data-acc-op="tokens" data-id="${esc(r.user_id)}" type="button">🪙 Token</button><button class="btn sm sec" data-acc-op="access" data-id="${esc(r.user_id)}" type="button">⏳ Thời hạn</button><button class="btn sm sec" data-acc-op="${r.locked?'unlock':'lock'}" data-id="${esc(r.user_id)}" type="button">${r.locked?'🔓 Mở khóa':'🔒 Khóa'}</button>${r.username?`<button class="btn sm" data-reset="${esc(r.user_id)}" type="button">🔑 Đặt lại mật khẩu</button>`:''}<button class="btn sm sec" data-acc-op="delete" data-id="${esc(r.user_id)}" type="button" style="color:#ff8a8a">🗑 Xóa</button></span></div>`).join(''):'<p class="mut">Không có tài khoản nào.</p>');
+  setHtmlKeepScroll($('#accRows'),accRows.length?accRows.map(r=>`<div class="acc-row"><span><b>${esc(r.username||r.display_name)}</b> ${r.username?'':`<span class="mut">(Google${r.email?' · '+esc(r.email):''})</span>`}<br><span class="mut" style="font-size:.85rem">${accState(r)}${r.reset_until&&Date.parse(r.reset_until)>Date.now()?' · <b>🔑 đang chờ đặt lại MK</b>':''} · 🪙 ${r.tokens??0} token · ${r.devices}/2 máy · ${r.online?'🟢 đang đăng nhập':'⚪ không đăng nhập'} · tạo ${new Date(r.created_at).toLocaleDateString('vi-VN')}</span></span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><button class="btn sm sec" data-acc-op="tokens" data-id="${esc(r.user_id)}" type="button">🪙 Token</button><button class="btn sm sec" data-acc-op="access" data-id="${esc(r.user_id)}" type="button">⏳ Thời hạn</button><button class="btn sm sec" data-acc-op="${r.locked?'unlock':'lock'}" data-id="${esc(r.user_id)}" type="button">${r.locked?'🔓 Mở khóa':'🔒 Khóa'}</button>${r.username?`<button class="btn sm" data-reset="${esc(r.user_id)}" type="button">🔑 Duyệt đặt lại MK</button>`:''}<button class="btn sm sec" data-acc-op="delete" data-id="${esc(r.user_id)}" type="button" style="color:#ff8a8a">🗑 Xóa</button></span></div>`).join(''):'<p class="mut">Không có tài khoản nào.</p>');
  }catch(e){$('#accRows').textContent='Không tải được danh sách tài khoản: '+e.message}
 }
-// Mật khẩu tạm 10 ký tự, luôn có chữ hoa + số (bỏ ký tự dễ nhầm như l/1, O/0)
 function accState(r){
  if(r.locked)return '<b style="color:#ff8a8a">🔒 Đã khóa</b>';
  if(!r.access_until)return '♾️ Không giới hạn';
@@ -1366,7 +1390,6 @@ async function accOp(r,op,extra={},b){
  catch(e){uiAlert('Chưa thực hiện được',e.message)}
  finally{btnLoading(b,false)}
 }
-function newTempPassword(){for(;;){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',p=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>a[x%a.length]).join('');if(pwStrong(p))return p}}
 $('#accSearch').addEventListener('input',()=>{clearTimeout(accSearchT);accSearchT=setTimeout(loadAcctAdmin,350)});
 $('#accRefresh').onclick=e=>withLoading(e.currentTarget,loadAcctAdmin);
 $('#accRows').addEventListener('click',e=>{
@@ -1398,23 +1421,7 @@ $('#accRows').addEventListener('click',e=>{
  }
  const b=e.target.closest('[data-reset]');if(!b)return;
  const r=accRows.find(x=>x.user_id===b.dataset.reset);if(!r)return;
- const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
- box.innerHTML=`<h2 style="margin-top:0">🔑 Đặt lại mật khẩu</h2><p>Tài khoản: <b>${esc(r.username)}</b></p>
-  <label for="rpNew"><b>Mật khẩu mới</b> <span class="mut">(tự tạo sẵn, có thể sửa)</span></label><input id="rpNew" value="${newTempPassword()}" maxlength="72" autocomplete="off" spellcheck="false"><p id="rpErr" style="color:#ff8a8a;margin:6px 0 0" hidden></p>
-  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" id="rpCancel" type="button">Huỷ</button><button class="btn" id="rpOk" type="button">Đặt lại</button></div>`;
- $('#rpCancel').onclick=()=>ov.hidden=true;
- $('#rpOk').onclick=async()=>{
-  const pw=$('#rpNew').value;const err=m=>{$('#rpErr').textContent=m;$('#rpErr').hidden=false};if(!pwStrong(pw))return err('Mật khẩu cần ít nhất 8 ký tự, có ít nhất 1 chữ viết hoa và 1 chữ số.');
-  const ok=$('#rpOk');btnLoading(ok);
-  try{
-   await Supa.deviceAdmin('admin_reset_password',{user_id:r.user_id,password:pw});
-   box.innerHTML=`<h2 style="margin-top:0">✅ Đã đặt lại mật khẩu</h2><p>Báo cho học sinh thông tin đăng nhập mới:</p><p style="font-size:1.1rem">Tên đăng nhập: <b>${esc(r.username)}</b><br>Mật khẩu: <b id="rpShow" style="font-family:ui-monospace,Consolas,monospace;letter-spacing:1px">${esc(pw)}</b></p>
-    <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn sec" id="rpCopy" type="button">📋 Chép</button><button class="btn" id="rpDone" type="button">Xong</button></div>`;
-   $('#rpCopy').onclick=()=>navigator.clipboard?.writeText(`Tên đăng nhập: ${r.username}\nMật khẩu: ${pw}`).then(()=>{$('#rpCopy').textContent='✓ Đã chép'}).catch(()=>{});
-   $('#rpDone').onclick=()=>ov.hidden=true;
-   loadAcctAdmin();
-  }catch(e2){btnLoading(ok,false);err('Chưa đặt lại được: '+e2.message)}
- };
+ uiConfirm('Duyệt đặt lại mật khẩu',`Cho “${r.username}” tự đặt mật khẩu mới trong 30 phút tới? Chỉ duyệt khi đã xác nhận đúng người nhắn qua Facebook.`,()=>accOp(r,'allow_reset',{},b));
 });
 $('#bAdminHome').onclick = () => Tracker.openProtected();
 $('#bBackAdmin').onclick = () => { renderSaved(); renderPubDecks(); show('home'); };
