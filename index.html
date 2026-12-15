@@ -545,7 +545,7 @@ const Supa = {
     await this.api(`quiz_decks?id=eq.${encodeURIComponent(id)}`,{method:'DELETE',admin:true,prefer:'return=minimal'});
   },
   // Ghi dữ liệu chơi bằng tài khoản: máy chủ chỉ nhận khi đây là phiên đăng nhập đang hoạt động
-  playEvent(target,record){return Acct.call('event',{session_id:Acct.s?.sid,target,record})},
+  playEvent(target,record){return Acct.call('event',{session_id:Acct.s?.sid,ticket:gameTicket,target,record})}, // vé của ván hiện hành (đặt trước startSession)
   async saveLive(session){await this.playEvent('live',session)},
   async deleteLive(id){await this.playEvent('delete_live',{id})},
   async saveHistory(record){await this.playEvent('history',record)},
@@ -1228,7 +1228,7 @@ function renderAcct(){
  name.readOnly=on;
  if(on){
   name.value=Acct.s.display_name;Store.set('qz.name',Acct.s.display_name);
-  box.innerHTML=`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span>👤 Đã đăng nhập: <b>${esc(Acct.s.display_name)}</b> <span class="mut">${esc(/@users\.ontap11\.local$/.test(Acct.s.user?.email||'')?'':Acct.s.user?.email||'')}</span></span>${Acct.s.access_until?`<span class="mut">Hạn chơi: ${new Date(Acct.s.access_until).toLocaleString('vi-VN')}</span><button class="btn sec" id="acctBuy" type="button">Gia hạn</button>`:''}<button class="btn ghost" id="acctOut" type="button">Đăng xuất</button></div>`;
+  box.innerHTML=`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span>👤 Đã đăng nhập: <b>${esc(Acct.s.display_name)}</b> <span class="mut">${esc(/@users\.ontap11\.local$/.test(Acct.s.user?.email||'')?'':Acct.s.user?.email||'')}</span></span><span>🪙 <b>${Acct.s.tokens??0}</b> token</span><button class="btn sec" id="acctBuy" type="button">Nạp token</button><button class="btn ghost" id="acctOut" type="button">Đăng xuất</button></div>`;
   $('#acctBuy')?.addEventListener('click',()=>showBuy());
   $('#acctOut').onclick=()=>uiConfirm('Đăng xuất?','Bạn sẽ quay về màn đăng nhập.',async()=>{try{await Acct.call('acct_logout',{session_id:Acct.s.sid})}catch(e){}acctClear()});
  }
@@ -1262,9 +1262,9 @@ async function acctPasswordLogin(u,p){
  Acct.save(s);try{await acctBind()}catch(e){Acct.save(null);throw e}
 }
 async function acctBind(){
- let d;try{d=await Acct.call('acct_login',{device_info:deviceInfoText()})}catch(e){if(e.code==='expired')return showBuy(e.message);throw e}
+ const d=await Acct.call('acct_login',{device_info:deviceInfoText()});
  if(d.error_code==='device_limit')return showDeviceLimit(d);
- Acct.save({...Acct.s,sid:d.session_id,display_name:d.display_name,plan:d.plan,access_until:d.access_until});renderAcct();beep([523,659,784]);if(!$('#login').hidden)show('home');
+ Acct.save({...Acct.s,sid:d.session_id,display_name:d.display_name,plan:d.plan,tokens:d.tokens});renderAcct();beep([523,659,784]);if(!$('#login').hidden)show('home');
 }
 function showDeviceLimit(d){
  const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
@@ -1274,12 +1274,12 @@ function showDeviceLimit(d){
  $('#dlCancel').onclick=()=>{ov.hidden=true;acctClear()};
  $$('[data-rm]').forEach(b=>b.onclick=async()=>{btnLoading(b);try{await Acct.call('acct_remove_device',{remove_browser_id:b.dataset.rm});ov.hidden=true;await acctBind()}catch(e){acctClear();uiAlert('Chưa gỡ được',e.message)}});
 }
-// Mua gói: chọn gói -> mã VietQR có sẵn số tiền + mã đơn -> chờ Casso báo đã nhận tiền (hỏi máy chủ 4 giây/lần)
-const PLANS=[['d1','1 ngày',5000],['d3','3 ngày',10000],['d7','1 tuần',15000]];
+// Nạp token: chọn gói -> mã VietQR có sẵn số tiền + mã đơn -> chờ Casso báo đã nhận tiền (hỏi máy chủ 4 giây/lần). Mỗi ván mới trừ 1 token.
+const PLANS=[['t5','5 token',5000],['t10','11 token',10000],['t20','25 token',20000]]; // giữ khớp PLANS trong device-gate
 function showBuy(msg){
  const ov=$('#modalOv'),box=$('#modalBox'),vnd=n=>n.toLocaleString('vi-VN')+'đ';ov.hidden=false;delete box.dataset.order;
- const close=()=>{ov.hidden=true;delete box.dataset.order;if(!Acct.s?.sid)acctClear()};
- box.innerHTML=`<h2 style="margin-top:0">🎟️ Mua gói chơi</h2>${msg?`<p>${esc(msg)}</p>`:''}<p class="mut">Chọn gói, rồi quét mã QR bằng app ngân hàng. Ngày chơi được cộng tự động sau khi tiền về.</p>
+ const close=()=>{ov.hidden=true;delete box.dataset.order};
+ box.innerHTML=`<h2 style="margin-top:0">🪙 Nạp token</h2>${msg?`<p>${esc(msg)}</p>`:''}<p class="mut">Mỗi ván mới dùng 1 token. Chọn gói rồi quét mã QR bằng app ngân hàng, token được cộng tự động sau khi tiền về.</p>
  <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start">${PLANS.map(([id,t,a])=>`<button class="btn" data-plan="${id}" type="button">${t} · ${vnd(a)}</button>`).join('')}</div>
  <div id="buyPay"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="buyClose" type="button">Đóng</button></div>`;
  $('#buyClose').onclick=close;
@@ -1287,12 +1287,12 @@ function showBuy(msg){
   let o;try{o=await Acct.call('acct_buy',{plan:b.dataset.plan})}catch(e){$('#buyPay').innerHTML=`<p role="alert" style="color:#f87171">Chưa tạo được đơn: ${esc(e.message)}</p>`;return}
   box.dataset.order=o.code;
   $('#buyPay').innerHTML=`<div style="text-align:center;margin-top:12px"><img src="${esc(o.qr)}" alt="Mã QR chuyển khoản ${vnd(o.amount)}, nội dung ${esc(o.code)}" style="width:240px;max-width:100%;background:#fff;border-radius:8px"></div>
-  <p>Ngân hàng: <b>${esc(o.bank)}</b><br>Số tài khoản: <b>${esc(o.account)}</b>${o.account_name?`<br>Chủ tài khoản: <b>${esc(o.account_name)}</b>`:''}<br>Số tiền: <b>${vnd(o.amount)}</b><br>Nội dung: <b style="font-size:1.2em">${esc(o.code)}</b> <span class="mut">(ghi đúng để được cộng ${o.days} ngày)</span></p>
+  <p>Ngân hàng: <b>${esc(o.bank)}</b><br>Số tài khoản: <b>${esc(o.account)}</b>${o.account_name?`<br>Chủ tài khoản: <b>${esc(o.account_name)}</b>`:''}<br>Số tiền: <b>${vnd(o.amount)}</b><br>Nội dung: <b style="font-size:1.2em">${esc(o.code)}</b> <span class="mut">(ghi đúng để được cộng ${o.tokens} token)</span></p>
   <p class="mut" id="buyWait" aria-live="polite">⏳ Đang chờ nhận tiền…</p>`;$('#buyPay').scrollIntoView({block:'nearest'});
   const code=o.code,poll=async()=>{
    if(ov.hidden||box.dataset.order!==code)return;
    try{const r=await Acct.call('acct_order',{code});if(r.status==='paid'){ov.hidden=true;delete box.dataset.order;beep([523,659,784]);
-    uiAlert('Đã nhận tiền 🎉',`Tài khoản được chơi đến ${new Date(r.access_until).toLocaleString('vi-VN')}.`);if(Acct.s?.sid)Acct.save({...Acct.s,access_until:r.access_until}),renderAcct();else await acctBind();return}}catch(e){}
+    if(Acct.s)Acct.save({...Acct.s,tokens:r.tokens});renderAcct();uiAlert('Đã nhận tiền 🎉',`Bạn đang có ${r.tokens} token.`);return}}catch(e){}
    setTimeout(poll,4000)};
   setTimeout(poll,4000);
  }));
@@ -1350,7 +1350,7 @@ async function loadAcctAdmin(){
  try{
   const d=await Supa.deviceAdmin('admin_accounts',{q:$('#accSearch').value});if(seq!==accSeq)return; // bỏ kết quả cũ về muộn
   accRows=d.rows||[];
-  setHtmlKeepScroll($('#accRows'),accRows.length?accRows.map(r=>`<div class="acc-row"><span><b>${esc(r.username||r.display_name)}</b> ${r.username?'':`<span class="mut">(Google${r.email?' · '+esc(r.email):''})</span>`}<br><span class="mut" style="font-size:.85rem">${accState(r)} · ${r.devices}/2 máy · ${r.online?'🟢 đang đăng nhập':'⚪ không đăng nhập'} · tạo ${new Date(r.created_at).toLocaleDateString('vi-VN')}</span></span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><button class="btn sm sec" data-acc-op="access" data-id="${esc(r.user_id)}" type="button">⏳ Thời hạn</button><button class="btn sm sec" data-acc-op="${r.locked?'unlock':'lock'}" data-id="${esc(r.user_id)}" type="button">${r.locked?'🔓 Mở khóa':'🔒 Khóa'}</button>${r.username?`<button class="btn sm" data-reset="${esc(r.user_id)}" type="button">🔑 Đặt lại mật khẩu</button>`:''}<button class="btn sm sec" data-acc-op="delete" data-id="${esc(r.user_id)}" type="button" style="color:#ff8a8a">🗑 Xóa</button></span></div>`).join(''):'<p class="mut">Không có tài khoản nào.</p>');
+  setHtmlKeepScroll($('#accRows'),accRows.length?accRows.map(r=>`<div class="acc-row"><span><b>${esc(r.username||r.display_name)}</b> ${r.username?'':`<span class="mut">(Google${r.email?' · '+esc(r.email):''})</span>`}<br><span class="mut" style="font-size:.85rem">${accState(r)} · 🪙 ${r.tokens??0} token · ${r.devices}/2 máy · ${r.online?'🟢 đang đăng nhập':'⚪ không đăng nhập'} · tạo ${new Date(r.created_at).toLocaleDateString('vi-VN')}</span></span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><button class="btn sm sec" data-acc-op="tokens" data-id="${esc(r.user_id)}" type="button">🪙 Token</button><button class="btn sm sec" data-acc-op="access" data-id="${esc(r.user_id)}" type="button">⏳ Thời hạn</button><button class="btn sm sec" data-acc-op="${r.locked?'unlock':'lock'}" data-id="${esc(r.user_id)}" type="button">${r.locked?'🔓 Mở khóa':'🔒 Khóa'}</button>${r.username?`<button class="btn sm" data-reset="${esc(r.user_id)}" type="button">🔑 Đặt lại mật khẩu</button>`:''}<button class="btn sm sec" data-acc-op="delete" data-id="${esc(r.user_id)}" type="button" style="color:#ff8a8a">🗑 Xóa</button></span></div>`).join(''):'<p class="mut">Không có tài khoản nào.</p>');
  }catch(e){$('#accRows').textContent='Không tải được danh sách tài khoản: '+e.message}
 }
 // Mật khẩu tạm 10 ký tự, luôn có chữ hoa + số (bỏ ký tự dễ nhầm như l/1, O/0)
@@ -1377,6 +1377,14 @@ $('#accRows').addEventListener('click',e=>{
   if(op==='unlock')return accOp(r,'unlock',{},o);
   if(op==='delete')return uiConfirm('Xóa tài khoản',`Xóa vĩnh viễn “${r.username||r.display_name}”? Không khôi phục được; người này phải đăng ký lại.`,()=>accOp(r,'delete',{},o));
   const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
+  if(op==='tokens'){
+   box.innerHTML=`<h2 style="margin-top:0">🪙 Tặng / trừ token</h2><p>Tài khoản: <b>${who}</b><br><span class="mut">Hiện có: ${r.tokens??0} token</span></p>
+    <label for="accTok"><b>Số token</b> (số âm để trừ)</label><input id="accTok" type="number" min="-1000" max="1000" value="5" inputmode="numeric"><p id="accTokErr" style="color:#ff8a8a;margin:6px 0 0" hidden></p>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn sec" id="accCancel" type="button">Huỷ</button><button class="btn" id="accSave" type="button">Lưu</button></div>`;
+   $('#accCancel').onclick=()=>ov.hidden=true;
+   $('#accSave').onclick=()=>{const n=+$('#accTok').value;if(!Number.isInteger(n)||!n||Math.abs(n)>1000){$('#accTokErr').textContent='Nhập số nguyên khác 0, từ -1000 đến 1000.';$('#accTokErr').hidden=false;return}accOp(r,'tokens',{n},$('#accSave'))};
+   return;
+  }
   box.innerHTML=`<h2 style="margin-top:0">⏳ Thời hạn truy cập</h2><p>Tài khoản: <b>${who}</b><br><span class="mut">Hiện tại: ${accState(r)}</span></p>
    <label for="accDays"><b>Cho chơi thêm</b> (tính từ hôm nay, hết hạn thì tự đóng)</label>
    <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0">${[1,3,7,14,30].map(n=>`<button class="btn sm sec" data-days="${n}" type="button">${n} ngày</button>`).join('')}</div>
@@ -2532,7 +2540,15 @@ function clearGameProgress(){
  return resumeWrite;
 }
 async function loadResumeCard(){renderResumeCard(await BigStore.get(GAME_RESUME_KEY,null));}
-async function guardedStart(){if(Acct.s?.sid&&!(await withLoading([$('#bAgain'),$('#bStart')].find(b=>b?.offsetParent),acctPing)))return;const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}Store.set('qz.name',n);start(true)}
+async function guardedStart(){const n=$('#name').value.trim();if(!n){uiAlert('Thiếu tên người chơi','Hãy nhập tên hoặc biệt danh trước khi bắt đầu.');$('#name').focus();return}
+ if(Acct.s?.sid&&!(await withLoading([$('#bAgain'),$('#bStart')].find(b=>b?.offsetParent),acctUseToken)))return;Store.set('qz.name',n);start(true)}
+// Ván mới trừ 1 token trên máy chủ và nhận vé (gắn vào G, lưu cùng ván dở); hết token thì mở màn nạp
+var gameTicket=null; // var: playEvent ở trên đọc được, không vướng TDZ
+async function acctUseToken(){
+ if(!(await acctPing()))return false;
+ try{const d=await Acct.call('acct_play',{session_id:Acct.s.sid});gameTicket=d.ticket;Acct.save({...Acct.s,tokens:d.tokens});renderAcct();return true}
+ catch(e){if(e.code==='no_tokens'){Acct.save({...Acct.s,tokens:0});renderAcct();showBuy(e.message)}else uiAlert('Chưa bắt đầu được',e instanceof TypeError?'Mất kết nối mạng, hãy thử lại.':e.message);return false}
+}
 $('#bStart').onclick=()=>{
   const n=$('#name').value.trim();
   if(!n){
@@ -2564,7 +2580,7 @@ function start(deviceChecked=false){
  const sessionId = Tracker.startSession(playerName, deck.name, qs.length);
 
  G={
-  qs,i:0,score:0,ok:0,sc:0,n:0,
+  ticket:gameTicket,qs,i:0,score:0,ok:0,sc:0,n:0,
   mult:1,shield:0,bonusT:0,pulls:0,
   sec:+$('#sec').value,secTf:+$('#secTf').value,t0:Date.now(),name:playerName,
   sessionId, finished:false, deckName:deck.name,
@@ -2584,7 +2600,7 @@ async function resumeSavedGame(){
  const clock=Store.get(GAME_RESUME_CLOCK,null);
  const savedClock=clock&&clock.stepKey===snapshot.stepKey&&clock.savedAt>=snapshot.savedAt;
  const remainingMs=Math.max(0,Number(savedClock?clock.remainingMs:snapshot.remainingMs)||0);
- G={...s,finished:false,busy:false,adv:null};
+ G={...s,finished:false,busy:false,adv:null};gameTicket=G.ticket||null;
  G.sessionId=Tracker.startSession(G.name,G.deckName,G.qs.length);
  Tracker.updateSession(G.sessionId,{answered:G.n,correct:G.ok,score:G.score,startedAt:G.t0});
  G.dl=Date.now()+remainingMs;
