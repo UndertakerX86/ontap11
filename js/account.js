@@ -105,7 +105,7 @@ function showDeviceLimit(d){
 // Trả về false (và đăng xuất) nếu tài khoản vừa được đăng nhập ở máy khác
 async function acctPing(){
  if(!Acct.s?.sid)return true;
- let d;try{d=await Acct.call('acct_ping',{session_id:Acct.s.sid});if(d.active)return true}catch(e){return !!Acct.s} // lỗi mạng: không đá người dùng
+ let d;try{d=await Acct.call('acct_ping',{session_id:Acct.s.sid});if(d.active){if(d.tokens!=null&&d.tokens!==Acct.s.tokens){Acct.save({...Acct.s,tokens:d.tokens});renderAcct()}return true}}catch(e){return !!Acct.s} // lỗi mạng: không đá người dùng
  acctClear(d.reason||'Tài khoản của bạn vừa được đăng nhập trên máy khác nên máy này đã tự đăng xuất. Mỗi tài khoản chỉ dùng được trên một máy cùng lúc.');
  return false;
 }

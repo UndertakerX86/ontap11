@@ -17,7 +17,7 @@ function accState(r){
 }
 async function accOp(r,op,extra={},b){
  btnLoading(b);
- try{await Supa.deviceAdmin('admin_account_set',{user_id:r.user_id,op,...extra});$('#modalOv').hidden=true;loadAcctAdmin()}
+ try{await Supa.deviceAdmin('admin_account_set',{user_id:r.user_id,op,...extra});$('#modalOv').hidden=true;loadAcctAdmin();if(op==='tokens')acctPing()}
  catch(e){uiAlert('Chưa thực hiện được',e.message)}
  finally{btnLoading(b,false)}
 }
