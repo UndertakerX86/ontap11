@@ -1209,7 +1209,7 @@ const Acct={
  async call(action,extra={}){
   const t=await this.token();if(!t)throw new Error('Bạn chưa đăng nhập.');
   const res=await fetch(`${SUPABASE_URL}/functions/v1/device-gate`,{method:'POST',cache:'no-store',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Authorization':`Bearer ${t}`,'Content-Type':'application/json'},body:JSON.stringify({action,browser_id:browserCredentials().id,...extra})});
-  const d=await res.json().catch(()=>({}));if(!res.ok)throw new Error(d.error||`Lỗi tài khoản (${res.status})`);return d;
+  const d=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(d.error||`Lỗi tài khoản (${res.status})`),{code:d.error_code});return d;
  }
 };
 let gNonce='',acctToggle=()=>{};
@@ -1228,7 +1228,8 @@ function renderAcct(){
  name.readOnly=on;
  if(on){
   name.value=Acct.s.display_name;Store.set('qz.name',Acct.s.display_name);
-  box.innerHTML=`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span>👤 Đã đăng nhập: <b>${esc(Acct.s.display_name)}</b> <span class="mut">${esc(/@users\.ontap11\.local$/.test(Acct.s.user?.email||'')?'':Acct.s.user?.email||'')}</span></span><button class="btn ghost" id="acctOut" type="button">Đăng xuất</button></div>`;
+  box.innerHTML=`<div class="row" style="align-items:center;gap:8px;flex-wrap:wrap"><span>👤 Đã đăng nhập: <b>${esc(Acct.s.display_name)}</b> <span class="mut">${esc(/@users\.ontap11\.local$/.test(Acct.s.user?.email||'')?'':Acct.s.user?.email||'')}</span></span>${Acct.s.access_until?`<span class="mut">Hạn chơi: ${new Date(Acct.s.access_until).toLocaleString('vi-VN')}</span><button class="btn sec" id="acctBuy" type="button">Gia hạn</button>`:''}<button class="btn ghost" id="acctOut" type="button">Đăng xuất</button></div>`;
+  $('#acctBuy')?.addEventListener('click',()=>showBuy());
   $('#acctOut').onclick=()=>uiConfirm('Đăng xuất?','Bạn sẽ quay về màn đăng nhập.',async()=>{try{await Acct.call('acct_logout',{session_id:Acct.s.sid})}catch(e){}acctClear()});
  }
  if(!on&&GOOGLE_CLIENT_ID&&window.google){
@@ -1261,9 +1262,9 @@ async function acctPasswordLogin(u,p){
  Acct.save(s);try{await acctBind()}catch(e){Acct.save(null);throw e}
 }
 async function acctBind(){
- const d=await Acct.call('acct_login',{device_info:deviceInfoText()});
+ let d;try{d=await Acct.call('acct_login',{device_info:deviceInfoText()})}catch(e){if(e.code==='expired')return showBuy(e.message);throw e}
  if(d.error_code==='device_limit')return showDeviceLimit(d);
- Acct.save({...Acct.s,sid:d.session_id,display_name:d.display_name,plan:d.plan});renderAcct();beep([523,659,784]);if(!$('#login').hidden)show('home');
+ Acct.save({...Acct.s,sid:d.session_id,display_name:d.display_name,plan:d.plan,access_until:d.access_until});renderAcct();beep([523,659,784]);if(!$('#login').hidden)show('home');
 }
 function showDeviceLimit(d){
  const ov=$('#modalOv'),box=$('#modalBox');ov.hidden=false;
@@ -1272,6 +1273,29 @@ function showDeviceLimit(d){
  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="dlCancel" type="button">Huỷ</button></div>`;
  $('#dlCancel').onclick=()=>{ov.hidden=true;acctClear()};
  $$('[data-rm]').forEach(b=>b.onclick=async()=>{btnLoading(b);try{await Acct.call('acct_remove_device',{remove_browser_id:b.dataset.rm});ov.hidden=true;await acctBind()}catch(e){acctClear();uiAlert('Chưa gỡ được',e.message)}});
+}
+// Mua gói: chọn gói -> mã VietQR có sẵn số tiền + mã đơn -> chờ Casso báo đã nhận tiền (hỏi máy chủ 4 giây/lần)
+const PLANS=[['d1','1 ngày',5000],['d3','3 ngày',10000],['d7','1 tuần',15000]];
+function showBuy(msg){
+ const ov=$('#modalOv'),box=$('#modalBox'),vnd=n=>n.toLocaleString('vi-VN')+'đ';ov.hidden=false;delete box.dataset.order;
+ const close=()=>{ov.hidden=true;delete box.dataset.order;if(!Acct.s?.sid)acctClear()};
+ box.innerHTML=`<h2 style="margin-top:0">🎟️ Mua gói chơi</h2>${msg?`<p>${esc(msg)}</p>`:''}<p class="mut">Chọn gói, rồi quét mã QR bằng app ngân hàng. Ngày chơi được cộng tự động sau khi tiền về.</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start">${PLANS.map(([id,t,a])=>`<button class="btn" data-plan="${id}" type="button">${t} · ${vnd(a)}</button>`).join('')}</div>
+ <div id="buyPay"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="buyClose" type="button">Đóng</button></div>`;
+ $('#buyClose').onclick=close;
+ $$('[data-plan]').forEach(b=>b.onclick=()=>withLoading(b,async()=>{
+  let o;try{o=await Acct.call('acct_buy',{plan:b.dataset.plan})}catch(e){$('#buyPay').innerHTML=`<p role="alert" style="color:#f87171">Chưa tạo được đơn: ${esc(e.message)}</p>`;return}
+  box.dataset.order=o.code;
+  $('#buyPay').innerHTML=`<div style="text-align:center;margin-top:12px"><img src="${esc(o.qr)}" alt="Mã QR chuyển khoản ${vnd(o.amount)}, nội dung ${esc(o.code)}" style="width:240px;max-width:100%;background:#fff;border-radius:8px"></div>
+  <p>Ngân hàng: <b>${esc(o.bank)}</b><br>Số tài khoản: <b>${esc(o.account)}</b>${o.account_name?`<br>Chủ tài khoản: <b>${esc(o.account_name)}</b>`:''}<br>Số tiền: <b>${vnd(o.amount)}</b><br>Nội dung: <b style="font-size:1.2em">${esc(o.code)}</b> <span class="mut">(ghi đúng để được cộng ${o.days} ngày)</span></p>
+  <p class="mut" id="buyWait" aria-live="polite">⏳ Đang chờ nhận tiền…</p>`;$('#buyPay').scrollIntoView({block:'nearest'});
+  const code=o.code,poll=async()=>{
+   if(ov.hidden||box.dataset.order!==code)return;
+   try{const r=await Acct.call('acct_order',{code});if(r.status==='paid'){ov.hidden=true;delete box.dataset.order;beep([523,659,784]);
+    uiAlert('Đã nhận tiền 🎉',`Tài khoản được chơi đến ${new Date(r.access_until).toLocaleString('vi-VN')}.`);if(Acct.s?.sid)Acct.save({...Acct.s,access_until:r.access_until}),renderAcct();else await acctBind();return}}catch(e){}
+   setTimeout(poll,4000)};
+  setTimeout(poll,4000);
+ }));
 }
 // Trả về false (và đăng xuất) nếu tài khoản vừa được đăng nhập ở máy khác
 async function acctPing(){
